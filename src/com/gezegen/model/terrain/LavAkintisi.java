@@ -26,6 +26,10 @@ public class LavAkintisi extends Zemin {
 
     @Override
     public boolean girisiCozumle(Robot robot, SimulasyonBaglami baglam, int hedefX, int hedefY, int yatayYon, int dikeyYon) {
+        Integer ozelMaliyet = robot.govdeyiAl().ozelZeminMaliyetiAl(semboluAl());
+        if (ozelMaliyet != null) {
+            return ozelMaliyet >= 0 && standartGecisDene(robot, hedefX, hedefY, ozelMaliyet);
+        }
         if (robot.govdeyiAl().ucabilirMi()) {
             return standartGecisDene(robot, hedefX, hedefY, SimulasyonSabitleri.MALIYET_LAV_UCABILEN);
         }

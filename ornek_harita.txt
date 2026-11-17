@@ -1,0 +1,21 @@
+# 18x11 genişletilmiş örnek harita (tüm gövde ve zemin türleri)
+BOYUT 18 11
+ENERJI 30
+ROBOT 1 KIZAKLI
+ROBOT 2 PALETLI
+ROBOT 3 HAVALI
+ROBOT 4 SICRAYAN
+ROBOT 5 YUZEN
+ROBOT 6 KIZAKLI
+HARITA
+1.III.TT..LL..IIIH
+..X....K.....X...H
+2.TT..L..IIII....H
+....K......X..T..H
+3.LL..T..~~~~....H
+..K....X....K....H
+4.K..K..X..II..T.H
+....~~....L......H
+5.~~~~.III..TT...H
+..X.....K.....X..H
+6.IIII..LL..KK...H

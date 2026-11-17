@@ -25,4 +25,12 @@ public abstract class Govde {
     public boolean yuzebilirMi() {
         return false;
     }
+
+    /**
+     * Özel gövdeler için belirli bir zemin sembolünde özel enerji maliyeti döndürür.
+     * Negatif değer geçemez anlamına gelir; null ise standart zemin kuralı uygulanır.
+     */
+    public Integer ozelZeminMaliyetiAl(char zeminSembolu) {
+        return null;
+    }
 }

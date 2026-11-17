@@ -18,6 +18,10 @@ public class TozFirtinasi extends Zemin {
 
     @Override
     public boolean girisiCozumle(Robot robot, SimulasyonBaglami baglam, int hedefX, int hedefY, int yatayYon, int dikeyYon) {
+        Integer ozelMaliyet = robot.govdeyiAl().ozelZeminMaliyetiAl(semboluAl());
+        if (ozelMaliyet != null) {
+            return ozelMaliyet >= 0 && standartGecisDene(robot, hedefX, hedefY, ozelMaliyet);
+        }
         if (robot.govdeyiAl().ucabilirMi()) {
             int maliyet = SimulasyonSabitleri.MALIYET_TOZ_UCABILEN;
             if (!robot.enerjiYeterliMi(maliyet)) {

@@ -1,8 +1,9 @@
 package com.gezegen.model.body;
 
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Supplier;
 
 /**
@@ -10,23 +11,29 @@ import java.util.function.Supplier;
  */
 public final class GovdeFabrikasi {
 
-    private static final Map<String, Supplier<Govde>> GOVDE_KAYITLARI;
+    private static final Map<String, Supplier<Govde>> GOVDE_KAYITLARI = new LinkedHashMap<>();
 
     static {
-        Map<String, Supplier<Govde>> harita = new HashMap<>();
-        harita.put("PALETLI", PaletliGovde::new);
-        harita.put("SICRAYAN", SicrayanGovde::new);
-        harita.put("HAVALI", HavaliGovde::new);
-        harita.put("KIZAKLI", KizakliGovde::new);
-        harita.put("YUZEN", YuzenGovde::new);
-        GOVDE_KAYITLARI = Collections.unmodifiableMap(harita);
+        GOVDE_KAYITLARI.put("PALETLI", PaletliGovde::new);
+        GOVDE_KAYITLARI.put("SICRAYAN", SicrayanGovde::new);
+        GOVDE_KAYITLARI.put("HAVALI", HavaliGovde::new);
+        GOVDE_KAYITLARI.put("KIZAKLI", KizakliGovde::new);
+        GOVDE_KAYITLARI.put("YUZEN", YuzenGovde::new);
     }
 
     private GovdeFabrikasi() {
     }
 
+    public static void kaydet(String turAdi, Supplier<Govde> uretici) {
+        GOVDE_KAYITLARI.put(turAdi, uretici);
+    }
+
     public static Govde olustur(String turAdi) {
         Supplier<Govde> uretici = GOVDE_KAYITLARI.get(turAdi);
         return uretici == null ? null : uretici.get();
+    }
+
+    public static Set<String> kayitliTurleriAl() {
+        return Collections.unmodifiableSet(GOVDE_KAYITLARI.keySet());
     }
 }

@@ -1,55 +1,64 @@
 package com.gezegen.ui;
 
+import com.gezegen.constants.SimulasyonSabitleri;
 import com.gezegen.exception.GecersizGirdiIstisnasi;
 import com.gezegen.io.HaritaOkuyucu;
 import com.gezegen.io.KomutOkuyucu;
+import com.gezegen.model.Robot;
 import com.gezegen.model.RobotDurumu;
 import com.gezegen.model.Yon;
+import com.gezegen.model.body.Govde;
+import com.gezegen.model.body.GovdeFabrikasi;
 import com.gezegen.model.command.Komut;
+import com.gezegen.model.command.KomutFabrikasi;
 import com.gezegen.model.terrain.Zemin;
+import com.gezegen.model.terrain.ZeminFabrikasi;
 import com.gezegen.simulation.IzgaraHarita;
 import com.gezegen.simulation.SimulasyonAdimKaydi;
+import com.gezegen.simulation.SimulasyonBaglami;
 import com.gezegen.simulation.SimulasyonYoneticisi;
 
 import javax.swing.*;
-import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
-import javax.swing.border.LineBorder;
+import javax.swing.plaf.basic.BasicScrollBarUI;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.awt.geom.GeneralPath;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Gezegen Postacıları simülasyonu için açık temalı, üç sütunlu görev kontrol arayüzü.
+ * Gezegen Postacıları simülasyonu için yuvarlak hatlı (bubbly), renkli uzay temalı arayüz.
  */
 public class SimulasyonPenceresi extends JFrame {
 
-    // Açık görev kontrol renk paleti
-    private static final Color ARKA_PLAN_ACIK = new Color(241, 245, 249);
-    private static final Color KART_ARKA_PLAN = Color.WHITE;
-    private static final Color IKINCIL_YUZEY = new Color(248, 250, 252);
-    private static final Color KENARLIK_RENGI = new Color(203, 213, 225);
-    private static final Color ANA_METIN_RENGI = new Color(15, 23, 42);
-    private static final Color IKINCIL_METIN_RENGI = new Color(100, 116, 139);
-    private static final Color VURGU_MAVI = new Color(37, 99, 235);
-    private static final Color VURGU_MAVI_ACIK = new Color(219, 234, 254);
-    private static final Color VURGU_YESIL = new Color(5, 150, 105);
-    private static final Color VURGU_YESIL_ACIK = new Color(209, 250, 229);
-    private static final Color VURGU_KIRMIZI = new Color(220, 38, 38);
-    private static final Color VURGU_KIRMIZI_ACIK = new Color(254, 226, 226);
+    // Kozmik mor-lacivert bubbly renk paleti
+    private static final Color ARKA_PLAN_UZAY = new Color(28, 25, 66);
+    private static final Color KART_MORU = new Color(43, 39, 94);
+    private static final Color KART_IC_MORU = new Color(54, 49, 115);
+    private static final Color KENARLIK_RENGI = new Color(99, 102, 241, 130);
+    private static final Color ANA_METIN_RENGI = new Color(248, 250, 252);
+    private static final Color SOLUK_METIN_RENGI = new Color(196, 194, 235);
+    private static final Color VURGU_PEMBE = new Color(244, 63, 94);
+    private static final Color VURGU_NANE = new Color(52, 211, 153);
+    private static final Color VURGU_TURKUAZ = new Color(56, 189, 248);
+    private static final Color VURGU_ALTIN = new Color(251, 191, 36);
 
     private static final Color[] ROBOT_RENKLERI = {
-            new Color(219, 39, 119),  // R1 Fuşya
-            new Color(37, 99, 235),   // R2 Kobalt Mavi
-            new Color(13, 148, 136),  // R3 Zümrüt Turkuaz
-            new Color(217, 119, 6),   // R4 Kehribar
-            new Color(124, 58, 237),  // R5 Mor
-            new Color(220, 38, 38),   // R6 Kırmızı
-            new Color(101, 163, 13),  // R7 Fıstık Yeşili
-            new Color(2, 132, 199),   // R8 Gök Mavisi
-            new Color(180, 83, 9)     // R9 Bakır
+            new Color(244, 114, 182), // R1 Şeker Pembe
+            new Color(56, 189, 248),  // R2 Gökyüzü Mavi
+            new Color(52, 211, 153),  // R3 Nane Yeşili
+            new Color(251, 191, 36),  // R4 Bal Sarısı
+            new Color(167, 139, 250), // R5 Lavanta Mor
+            new Color(251, 113, 133), // R6 Mercan
+            new Color(163, 230, 53),  // R7 Lime
+            new Color(34, 211, 238),  // R8 Buz Turkuaz
+            new Color(251, 146, 60)   // R9 Mandalina
     };
 
     private SimulasyonYoneticisi simulasyon;
@@ -64,6 +73,9 @@ public class SimulasyonPenceresi extends JFrame {
     private JLabel olayAciklamaEtiketi;
     private JPanel komutListesiPaneli;
     private JPanel robotlarListesiPaneli;
+    private JTextField yeniKomutAlani;
+    private JComboBox<String> zeminFircasiSecici;
+    private YuvarlakPanel rehberKarti;
     private JButton oynatDuraklatButonu;
     private JSlider hizKaydiricisi;
     private Timer oynatmaZamanlayicisi;
@@ -84,16 +96,16 @@ public class SimulasyonPenceresi extends JFrame {
     }
 
     private void arayuzuHazirla() {
-        setTitle("Gezegen Postacıları — Görev Kontrol Merkezi");
+        setTitle("Gezegen Postacıları");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        getContentPane().setBackground(ARKA_PLAN_ACIK);
-        setLayout(new BorderLayout(12, 12));
+        getContentPane().setBackground(ARKA_PLAN_UZAY);
+        setLayout(new BorderLayout(14, 14));
         ((JComponent) getContentPane()).setBorder(new EmptyBorder(14, 16, 14, 16));
 
-        add(ustKontrolCubugunuOlustur(), BorderLayout.NORTH);
+        add(ustBolumuOlustur(), BorderLayout.NORTH);
         add(solTelemetriPaneliniOlustur(), BorderLayout.WEST);
         add(merkezHaritaPaneliniOlustur(), BorderLayout.CENTER);
-        add(altOynatmaVeRehberPaneliniOlustur(), BorderLayout.SOUTH);
+        add(altOynatmaPaneliniOlustur(), BorderLayout.SOUTH);
 
         oynatmaZamanlayicisi = new Timer(350, olay -> birAdimIlerleVeyaDur());
 
@@ -101,116 +113,175 @@ public class SimulasyonPenceresi extends JFrame {
         setLocationRelativeTo(null);
     }
 
-    private JPanel ustKontrolCubugunuOlustur() {
-        JPanel ustKart = new JPanel(new BorderLayout(16, 0));
-        ustKart.setBackground(KART_ARKA_PLAN);
-        ustKart.setBorder(new CompoundBorder(
-                new LineBorder(KENARLIK_RENGI, 1, true),
-                new EmptyBorder(12, 16, 12, 16)));
+    private JPanel ustBolumuOlustur() {
+        JPanel ustKapsayici = new JPanel();
+        ustKapsayici.setLayout(new BoxLayout(ustKapsayici, BoxLayout.Y_AXIS));
+        ustKapsayici.setOpaque(false);
+
+        YuvarlakPanel ustKart = new YuvarlakPanel(KART_MORU, KENARLIK_RENGI, 24);
+        ustKart.setLayout(new BorderLayout(16, 0));
+        ustKart.setBorder(new EmptyBorder(12, 18, 12, 18));
 
         JPanel baslikBolumu = new JPanel();
         baslikBolumu.setLayout(new BoxLayout(baslikBolumu, BoxLayout.Y_AXIS));
-        baslikBolumu.setBackground(KART_ARKA_PLAN);
+        baslikBolumu.setOpaque(false);
 
-        JLabel baslik = new JLabel("Gezegen Postacıları • Görev Kontrol");
-        baslik.setFont(new Font("SansSerif", Font.BOLD, 20));
+        JLabel baslik = new JLabel("Gezegen Postacıları");
+        baslik.setFont(new Font("SansSerif", Font.BOLD, 22));
         baslik.setForeground(ANA_METIN_RENGI);
 
-        JLabel altBaslik = new JLabel("Çok biçimli robot gövdeleri ve zemin simülasyonu");
+        JLabel altBaslik = new JLabel("Farklı robot gövdeleriyle gezegen zeminlerini aş ve paketleri teslim rampasına ulaştır!");
         altBaslik.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        altBaslik.setForeground(IKINCIL_METIN_RENGI);
+        altBaslik.setForeground(SOLUK_METIN_RENGI);
 
         baslikBolumu.add(baslik);
         baslikBolumu.add(Box.createVerticalStrut(2));
         baslikBolumu.add(altBaslik);
 
         JPanel sagBilgiVeButon = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-        sagBilgiVeButon.setBackground(KART_ARKA_PLAN);
+        sagBilgiVeButon.setOpaque(false);
 
         teslimSayisiEtiketi = new JLabel();
         toplamEnerjiEtiketi = new JLabel();
         kareSayacEtiketi = new JLabel();
 
-        sagBilgiVeButon.add(ozetRozetiOlustur("TESLİM", teslimSayisiEtiketi, VURGU_YESIL_ACIK, VURGU_YESIL));
-        sagBilgiVeButon.add(ozetRozetiOlustur("KALAN ENERJİ", toplamEnerjiEtiketi, VURGU_MAVI_ACIK, VURGU_MAVI));
-        sagBilgiVeButon.add(ozetRozetiOlustur("ADIM", kareSayacEtiketi, IKINCIL_YUZEY, ANA_METIN_RENGI));
+        sagBilgiVeButon.add(ozetBalonuOlustur("TESLİM", teslimSayisiEtiketi, VURGU_NANE));
+        sagBilgiVeButon.add(ozetBalonuOlustur("KALAN ENERJİ", toplamEnerjiEtiketi, VURGU_TURKUAZ));
+        sagBilgiVeButon.add(ozetBalonuOlustur("ADIM", kareSayacEtiketi, VURGU_ALTIN));
 
-        JButton dosyaSecButonu = bicimliButonOlustur("Dosya Aç", VURGU_MAVI, Color.WHITE, VURGU_MAVI);
+        JButton dosyaSecButonu = balonButonOlustur("Dosya Seç", VURGU_PEMBE, Color.WHITE);
         dosyaSecButonu.addActionListener(olay -> dosyalariSecVeYenidenYukle());
         sagBilgiVeButon.add(dosyaSecButonu);
 
         ustKart.add(baslikBolumu, BorderLayout.WEST);
         ustKart.add(sagBilgiVeButon, BorderLayout.EAST);
-        return ustKart;
+
+        // Yer tipleri (Zemin rehberi) en üstte (4 sütunlu düzenli satırlar)
+        rehberKarti = new YuvarlakPanel(KART_MORU, KENARLIK_RENGI, 20);
+        rehberKarti.setLayout(new GridLayout(0, 4, 12, 4));
+        rehberKarti.setBorder(new EmptyBorder(8, 14, 8, 14));
+
+        rehberOgesiEkle(rehberKarti, '.', "Düz (1)");
+        rehberOgesiEkle(rehberKarti, 'T', "Kum/Toz (2 • Havalı savrulur)");
+        rehberOgesiEkle(rehberKarti, 'K', "Kaya (3 • Sıçrayan atlar)");
+        rehberOgesiEkle(rehberKarti, '~', "Metan Gölü (Havalı/Yüzen 1)");
+        rehberOgesiEkle(rehberKarti, 'I', "Buz (2 • Kızaklı kayar)");
+        rehberOgesiEkle(rehberKarti, 'L', "Lav (3 • Havalı 1)");
+        rehberOgesiEkle(rehberKarti, 'X', "Engel");
+        rehberOgesiEkle(rehberKarti, 'H', "Teslim (1)");
+
+        ustKapsayici.add(ustKart);
+        ustKapsayici.add(Box.createVerticalStrut(8));
+        ustKapsayici.add(rehberKarti);
+        return ustKapsayici;
     }
 
-    private JPanel ozetRozetiOlustur(String etiketBasligi, JLabel degerEtiketi, Color arkaPlan, Color vurguRengi) {
-        JPanel rozet = new JPanel();
-        rozet.setLayout(new BoxLayout(rozet, BoxLayout.Y_AXIS));
-        rozet.setBackground(arkaPlan);
-        rozet.setBorder(new CompoundBorder(
-                new LineBorder(KENARLIK_RENGI, 1, true),
-                new EmptyBorder(5, 12, 5, 12)));
+    private JPanel ozetBalonuOlustur(String etiketBasligi, JLabel degerEtiketi, Color vurguRengi) {
+        YuvarlakPanel balon = new YuvarlakPanel(KART_IC_MORU, vurguRengi, 20);
+        balon.setLayout(new BoxLayout(balon, BoxLayout.Y_AXIS));
+        balon.setBorder(new EmptyBorder(6, 14, 6, 14));
 
         JLabel baslik = new JLabel(etiketBasligi);
         baslik.setFont(new Font("SansSerif", Font.BOLD, 9));
-        baslik.setForeground(IKINCIL_METIN_RENGI);
+        baslik.setForeground(SOLUK_METIN_RENGI);
 
         degerEtiketi.setFont(new Font("SansSerif", Font.BOLD, 14));
         degerEtiketi.setForeground(vurguRengi);
 
-        rozet.add(baslik);
-        rozet.add(degerEtiketi);
-        return rozet;
+        balon.add(baslik);
+        balon.add(degerEtiketi);
+        return balon;
     }
 
     private JPanel solTelemetriPaneliniOlustur() {
         JPanel solPanel = new JPanel(new BorderLayout(0, 12));
-        solPanel.setBackground(ARKA_PLAN_ACIK);
-        solPanel.setPreferredSize(new Dimension(310, 0));
+        solPanel.setOpaque(false);
+        solPanel.setPreferredSize(new Dimension(370, 0));
 
         // Üst kart: Robotlar
-        JPanel robotlarKarti = new JPanel(new BorderLayout(0, 8));
-        robotlarKarti.setBackground(KART_ARKA_PLAN);
-        robotlarKarti.setBorder(new CompoundBorder(
-                new LineBorder(KENARLIK_RENGI, 1, true),
-                new EmptyBorder(12, 12, 12, 12)));
+        YuvarlakPanel robotlarKarti = new YuvarlakPanel(KART_MORU, KENARLIK_RENGI, 24);
+        robotlarKarti.setLayout(new BorderLayout(0, 8));
+        robotlarKarti.setBorder(new EmptyBorder(14, 14, 14, 14));
 
-        JLabel robotlarBasligi = new JLabel("Robot Telemetrisi");
-        robotlarBasligi.setFont(new Font("SansSerif", Font.BOLD, 14));
+        JPanel robotlarBaslikSatiri = new JPanel(new BorderLayout());
+        robotlarBaslikSatiri.setOpaque(false);
+        JLabel robotlarBasligi = new JLabel("Robotlar");
+        robotlarBasligi.setFont(new Font("SansSerif", Font.BOLD, 15));
         robotlarBasligi.setForeground(ANA_METIN_RENGI);
-        robotlarKarti.add(robotlarBasligi, BorderLayout.NORTH);
+
+        JButton govdeEkleButonu = balonButonOlustur("+ Gövde / Robot", VURGU_ALTIN, new Color(15, 23, 42));
+        govdeEkleButonu.addActionListener(olay -> robotVeGovdeEklemePenceresiAc());
+
+        robotlarBaslikSatiri.add(robotlarBasligi, BorderLayout.WEST);
+        robotlarBaslikSatiri.add(govdeEkleButonu, BorderLayout.EAST);
+        robotlarKarti.add(robotlarBaslikSatiri, BorderLayout.NORTH);
 
         robotlarListesiPaneli = new JPanel();
         robotlarListesiPaneli.setLayout(new BoxLayout(robotlarListesiPaneli, BoxLayout.Y_AXIS));
-        robotlarListesiPaneli.setBackground(KART_ARKA_PLAN);
+        robotlarListesiPaneli.setBackground(KART_MORU);
+        robotlarListesiPaneli.setBorder(new EmptyBorder(0, 0, 0, 6));
 
-        JScrollPane robotKaydirma = new JScrollPane(robotlarListesiPaneli);
+        JPanel robotListeKapsayici = new DikeyKaydirilabilirPanel();
+        robotListeKapsayici.setBackground(KART_MORU);
+        robotListeKapsayici.add(robotlarListesiPaneli, BorderLayout.NORTH);
+
+        JScrollPane robotKaydirma = new JScrollPane(robotListeKapsayici);
         robotKaydirma.setBorder(null);
-        robotKaydirma.getViewport().setBackground(KART_ARKA_PLAN);
+        robotKaydirma.setOpaque(false);
+        robotKaydirma.getViewport().setBackground(KART_MORU);
+        robotKaydirma.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        robotKaydirma.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
+        kaydirmaCubugunuBicimlendir(robotKaydirma.getVerticalScrollBar());
         robotlarKarti.add(robotKaydirma, BorderLayout.CENTER);
 
-        // Alt kart: Komut Akışı
-        JPanel komutlarKarti = new JPanel(new BorderLayout(0, 8));
-        komutlarKarti.setBackground(KART_ARKA_PLAN);
-        komutlarKarti.setBorder(new CompoundBorder(
-                new LineBorder(KENARLIK_RENGI, 1, true),
-                new EmptyBorder(12, 12, 12, 12)));
-        komutlarKarti.setPreferredSize(new Dimension(310, 220));
+        // Alt kart: Komut Akışı + Yeni Komut Ekleme
+        YuvarlakPanel komutlarKarti = new YuvarlakPanel(KART_MORU, KENARLIK_RENGI, 24);
+        komutlarKarti.setLayout(new BorderLayout(0, 8));
+        komutlarKarti.setBorder(new EmptyBorder(14, 14, 14, 14));
+        komutlarKarti.setPreferredSize(new Dimension(370, 245));
 
-        JLabel komutBasligi = new JLabel("Komut Sırası");
-        komutBasligi.setFont(new Font("SansSerif", Font.BOLD, 14));
+        JLabel komutBasligi = new JLabel("Komut Listesi");
+        komutBasligi.setFont(new Font("SansSerif", Font.BOLD, 15));
         komutBasligi.setForeground(ANA_METIN_RENGI);
         komutlarKarti.add(komutBasligi, BorderLayout.NORTH);
 
         komutListesiPaneli = new JPanel();
         komutListesiPaneli.setLayout(new BoxLayout(komutListesiPaneli, BoxLayout.Y_AXIS));
-        komutListesiPaneli.setBackground(KART_ARKA_PLAN);
+        komutListesiPaneli.setBackground(KART_MORU);
+        komutListesiPaneli.setBorder(new EmptyBorder(0, 0, 0, 6));
 
-        JScrollPane komutKaydirma = new JScrollPane(komutListesiPaneli);
+        JPanel komutListeKapsayici = new DikeyKaydirilabilirPanel();
+        komutListeKapsayici.setBackground(KART_MORU);
+        komutListeKapsayici.add(komutListesiPaneli, BorderLayout.NORTH);
+
+        JScrollPane komutKaydirma = new JScrollPane(komutListeKapsayici);
         komutKaydirma.setBorder(null);
-        komutKaydirma.getViewport().setBackground(KART_ARKA_PLAN);
+        komutKaydirma.setOpaque(false);
+        komutKaydirma.getViewport().setBackground(KART_MORU);
+        komutKaydirma.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        komutKaydirma.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
+        kaydirmaCubugunuBicimlendir(komutKaydirma.getVerticalScrollBar());
         komutlarKarti.add(komutKaydirma, BorderLayout.CENTER);
+
+        JPanel komutEklemeSatiri = new JPanel(new BorderLayout(6, 0));
+        komutEklemeSatiri.setOpaque(false);
+        yeniKomutAlani = new JTextField();
+        yeniKomutAlani.setBackground(ARKA_PLAN_UZAY);
+        yeniKomutAlani.setForeground(ANA_METIN_RENGI);
+        yeniKomutAlani.setCaretColor(ANA_METIN_RENGI);
+        yeniKomutAlani.setFont(new Font("SansSerif", Font.BOLD, 12));
+        yeniKomutAlani.setToolTipText("Örnek: ILERI 3, SAG, SOL");
+        yeniKomutAlani.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(KENARLIK_RENGI, 1, true),
+                new EmptyBorder(5, 8, 5, 8)));
+        yeniKomutAlani.addActionListener(olay -> yeniKomutEkle());
+
+        JButton komutEkleButonu = balonButonOlustur("+ Ekle", VURGU_TURKUAZ, new Color(15, 23, 42));
+        komutEkleButonu.addActionListener(olay -> yeniKomutEkle());
+
+        komutEklemeSatiri.add(yeniKomutAlani, BorderLayout.CENTER);
+        komutEklemeSatiri.add(komutEkleButonu, BorderLayout.EAST);
+        komutlarKarti.add(komutEklemeSatiri, BorderLayout.SOUTH);
 
         solPanel.add(robotlarKarti, BorderLayout.CENTER);
         solPanel.add(komutlarKarti, BorderLayout.SOUTH);
@@ -218,24 +289,37 @@ public class SimulasyonPenceresi extends JFrame {
     }
 
     private JPanel merkezHaritaPaneliniOlustur() {
-        JPanel merkezKart = new JPanel(new BorderLayout(0, 8));
-        merkezKart.setBackground(KART_ARKA_PLAN);
-        merkezKart.setBorder(new CompoundBorder(
-                new LineBorder(KENARLIK_RENGI, 1, true),
-                new EmptyBorder(12, 14, 12, 14)));
+        YuvarlakPanel merkezKart = new YuvarlakPanel(KART_MORU, KENARLIK_RENGI, 24);
+        merkezKart.setLayout(new BorderLayout(0, 8));
+        merkezKart.setBorder(new EmptyBorder(14, 16, 14, 16));
 
-        JPanel haritaUstSatir = new JPanel(new BorderLayout());
-        haritaUstSatir.setBackground(KART_ARKA_PLAN);
+        JPanel haritaUstSatir = new JPanel(new BorderLayout(8, 0));
+        haritaUstSatir.setOpaque(false);
 
-        JLabel haritaBasligi = new JLabel("Yüzey Haritası");
-        haritaBasligi.setFont(new Font("SansSerif", Font.BOLD, 14));
+        JLabel haritaBasligi = new JLabel("Gezegen Haritası");
+        haritaBasligi.setFont(new Font("SansSerif", Font.BOLD, 15));
         haritaBasligi.setForeground(ANA_METIN_RENGI);
 
+        JPanel zeminAracCubugu = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0));
+        zeminAracCubugu.setOpaque(false);
+
+        zeminFircasiSecici = new JComboBox<>();
+        zeminFircasiListesiniDoldur();
+        zeminFircasiSecici.setFont(new Font("SansSerif", Font.BOLD, 11));
+        zeminFircasiSecici.setToolTipText("Zemin seçip haritada bir kareye tıklayın");
+
+        JButton yeniZeminButonu = balonButonOlustur("+ Yeni Zemin", VURGU_PEMBE, Color.WHITE);
+        yeniZeminButonu.addActionListener(olay -> yeniZeminTanimlaPenceresiAc());
+
+        zeminAracCubugu.add(zeminFircasiSecici);
+        zeminAracCubugu.add(yeniZeminButonu);
+
         olayAciklamaEtiketi = new JLabel(" ");
-        olayAciklamaEtiketi.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        olayAciklamaEtiketi.setForeground(VURGU_MAVI);
+        olayAciklamaEtiketi.setFont(new Font("SansSerif", Font.BOLD, 12));
+        olayAciklamaEtiketi.setForeground(VURGU_TURKUAZ);
 
         haritaUstSatir.add(haritaBasligi, BorderLayout.WEST);
+        haritaUstSatir.add(zeminAracCubugu, BorderLayout.CENTER);
         haritaUstSatir.add(olayAciklamaEtiketi, BorderLayout.EAST);
 
         haritaPaneli = new HaritaPaneli();
@@ -245,27 +329,20 @@ public class SimulasyonPenceresi extends JFrame {
         return merkezKart;
     }
 
-    private JPanel altOynatmaVeRehberPaneliniOlustur() {
-        JPanel altKapsayici = new JPanel();
-        altKapsayici.setLayout(new BoxLayout(altKapsayici, BoxLayout.Y_AXIS));
-        altKapsayici.setBackground(ARKA_PLAN_ACIK);
-
-        // Oynatma kontrol kartı
-        JPanel kontrolKarti = new JPanel(new BorderLayout());
-        kontrolKarti.setBackground(KART_ARKA_PLAN);
-        kontrolKarti.setBorder(new CompoundBorder(
-                new LineBorder(KENARLIK_RENGI, 1, true),
-                new EmptyBorder(8, 14, 8, 14)));
+    private JPanel altOynatmaPaneliniOlustur() {
+        YuvarlakPanel kontrolKarti = new YuvarlakPanel(KART_MORU, KENARLIK_RENGI, 24);
+        kontrolKarti.setLayout(new BorderLayout());
+        kontrolKarti.setBorder(new EmptyBorder(10, 16, 10, 16));
 
         JPanel butonGrubu = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
-        butonGrubu.setBackground(KART_ARKA_PLAN);
+        butonGrubu.setOpaque(false);
 
-        JButton basaButonu = bicimliButonOlustur("|< Başa", IKINCIL_YUZEY, ANA_METIN_RENGI, KENARLIK_RENGI);
-        JButton geriButonu = bicimliButonOlustur("< Geri", IKINCIL_YUZEY, ANA_METIN_RENGI, KENARLIK_RENGI);
-        oynatDuraklatButonu = bicimliButonOlustur("▶ Oynat", VURGU_MAVI, Color.WHITE, VURGU_MAVI);
-        JButton ileriButonu = bicimliButonOlustur("İleri >", IKINCIL_YUZEY, ANA_METIN_RENGI, KENARLIK_RENGI);
-        JButton sonrakiKomutButonu = bicimliButonOlustur("Sonraki Komut >>", IKINCIL_YUZEY, ANA_METIN_RENGI, KENARLIK_RENGI);
-        JButton sonaButonu = bicimliButonOlustur("Sona >|", IKINCIL_YUZEY, ANA_METIN_RENGI, KENARLIK_RENGI);
+        JButton basaButonu = balonButonOlustur("Başa", KART_IC_MORU, ANA_METIN_RENGI);
+        JButton geriButonu = balonButonOlustur("Geri", KART_IC_MORU, ANA_METIN_RENGI);
+        oynatDuraklatButonu = balonButonOlustur("Oynat", VURGU_NANE, new Color(15, 23, 42));
+        JButton ileriButonu = balonButonOlustur("İleri", KART_IC_MORU, ANA_METIN_RENGI);
+        JButton sonrakiKomutButonu = balonButonOlustur("Sonraki Komut", KART_IC_MORU, ANA_METIN_RENGI);
+        JButton sonaButonu = balonButonOlustur("Sona", KART_IC_MORU, ANA_METIN_RENGI);
 
         basaButonu.addActionListener(olay -> {
             oynatmayiDurdur();
@@ -305,14 +382,14 @@ public class SimulasyonPenceresi extends JFrame {
         butonGrubu.add(sonaButonu);
 
         JPanel hizGrubu = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
-        hizGrubu.setBackground(KART_ARKA_PLAN);
-        JLabel hizEtiketi = new JLabel("Oynatma Hızı:");
-        hizEtiketi.setFont(new Font("SansSerif", Font.BOLD, 11));
-        hizEtiketi.setForeground(IKINCIL_METIN_RENGI);
+        hizGrubu.setOpaque(false);
+        JLabel hizEtiketi = new JLabel("Hız");
+        hizEtiketi.setFont(new Font("SansSerif", Font.BOLD, 12));
+        hizEtiketi.setForeground(SOLUK_METIN_RENGI);
 
         hizKaydiricisi = new JSlider(80, 900, 350);
         hizKaydiricisi.setInverted(true);
-        hizKaydiricisi.setBackground(KART_ARKA_PLAN);
+        hizKaydiricisi.setOpaque(false);
         hizKaydiricisi.setPreferredSize(new Dimension(130, 24));
         hizKaydiricisi.addChangeListener(olay -> oynatmaZamanlayicisi.setDelay(hizKaydiricisi.getValue()));
 
@@ -321,32 +398,29 @@ public class SimulasyonPenceresi extends JFrame {
 
         kontrolKarti.add(butonGrubu, BorderLayout.WEST);
         kontrolKarti.add(hizGrubu, BorderLayout.EAST);
-
-        // Yatay zemin rehberi şeridi
-        JPanel rehberKarti = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 4));
-        rehberKarti.setBackground(IKINCIL_YUZEY);
-        rehberKarti.setBorder(new CompoundBorder(
-                new LineBorder(KENARLIK_RENGI, 1, true),
-                new EmptyBorder(4, 10, 4, 10)));
-
-        rehberOgesiEkle(rehberKarti, '.', "Düz (1)");
-        rehberOgesiEkle(rehberKarti, 'T', "Toz (2 / Havalı savrulur)");
-        rehberOgesiEkle(rehberKarti, 'K', "Kaya (3 / Sıçrayan atlar)");
-        rehberOgesiEkle(rehberKarti, '~', "Metan Gölü (Havalı/Yüzen 1)");
-        rehberOgesiEkle(rehberKarti, 'I', "Buz (2 / Kızaklı kayar)");
-        rehberOgesiEkle(rehberKarti, 'L', "Lav (3 / Havalı 1)");
-        rehberOgesiEkle(rehberKarti, 'X', "Engel");
-        rehberOgesiEkle(rehberKarti, 'H', "Teslim Rampası (1)");
-
-        altKapsayici.add(kontrolKarti);
-        altKapsayici.add(Box.createVerticalStrut(8));
-        altKapsayici.add(rehberKarti);
-        return altKapsayici;
+        return kontrolKarti;
     }
 
     private void rehberOgesiEkle(JPanel ustPanel, char sembol, String aciklama) {
-        JPanel oge = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
-        oge.setBackground(IKINCIL_YUZEY);
+        JPanel oge = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 0));
+        oge.setOpaque(false);
+        oge.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        oge.setToolTipText("Seçip haritaya uygulamak için tıklayın");
+        oge.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent olay) {
+                if (zeminFircasiSecici == null) {
+                    return;
+                }
+                for (int i = 1; i < zeminFircasiSecici.getItemCount(); i++) {
+                    String item = zeminFircasiSecici.getItemAt(i);
+                    if (item != null && !item.isEmpty() && item.charAt(0) == sembol) {
+                        zeminFircasiSecici.setSelectedIndex(i);
+                        break;
+                    }
+                }
+            }
+        });
 
         JPanel simgePaneli = new JPanel() {
             @Override
@@ -358,11 +432,12 @@ public class SimulasyonPenceresi extends JFrame {
                 grafik2D.dispose();
             }
         };
-        simgePaneli.setPreferredSize(new Dimension(18, 18));
+        simgePaneli.setOpaque(false);
+        simgePaneli.setPreferredSize(new Dimension(22, 22));
 
         JLabel metin = new JLabel(aciklama);
         metin.setFont(new Font("SansSerif", Font.PLAIN, 11));
-        metin.setForeground(ANA_METIN_RENGI);
+        metin.setForeground(SOLUK_METIN_RENGI);
 
         oge.add(simgePaneli);
         oge.add(metin);
@@ -373,72 +448,101 @@ public class SimulasyonPenceresi extends JFrame {
         SimulasyonAdimKaydi kayit = adimKayitlari.get(gecerliKareIndeksi);
         int toplamKomutSayisi = simulasyon.komutlariAl().size();
 
-        kareSayacEtiketi.setText(String.format("%d / %d  (K%d/%d)",
+        kareSayacEtiketi.setText(String.format("%d / %d (Komut %d/%d)",
                 gecerliKareIndeksi, adimKayitlari.size() - 1, kayit.komutIndeksiniAl(), toplamKomutSayisi));
         teslimSayisiEtiketi.setText(kayit.teslimEdilenSayisiniAl() + " / " + kayit.robotDurumlariniAl().size());
         toplamEnerjiEtiketi.setText(String.valueOf(kayit.toplamKalanEnerjiyiAl()));
         olayAciklamaEtiketi.setText(kayit.olayAciklamasiniAl());
 
-        // Komut listesi (dikey)
+        // Komut listesi
         komutListesiPaneli.removeAll();
         List<Komut> komutlar = simulasyon.komutlariAl();
         for (int indeks = 0; indeks < komutlar.size(); indeks++) {
             boolean aktif = (indeks + 1) == kayit.komutIndeksiniAl();
-            JPanel satir = new JPanel(new BorderLayout());
-            satir.setMaximumSize(new Dimension(Integer.MAX_VALUE, 28));
-            satir.setBackground(aktif ? VURGU_MAVI_ACIK : IKINCIL_YUZEY);
-            satir.setBorder(new CompoundBorder(
-                    new LineBorder(aktif ? VURGU_MAVI : KENARLIK_RENGI, 1, true),
-                    new EmptyBorder(4, 8, 4, 8)));
+            YuvarlakPanel satir = new YuvarlakPanel(
+                    aktif ? VURGU_TURKUAZ : KART_IC_MORU,
+                    aktif ? VURGU_TURKUAZ : KENARLIK_RENGI,
+                    16);
+            satir.setLayout(new BorderLayout());
+            satir.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
+            satir.setBorder(new EmptyBorder(4, 10, 4, 8));
 
             JLabel siraEtiketi = new JLabel((indeks + 1) + ". " + komutlar.get(indeks).gorunumMetniniAl());
-            siraEtiketi.setFont(new Font("SansSerif", aktif ? Font.BOLD : Font.PLAIN, 12));
-            siraEtiketi.setForeground(aktif ? VURGU_MAVI : ANA_METIN_RENGI);
+            siraEtiketi.setFont(new Font("SansSerif", Font.BOLD, 12));
+            siraEtiketi.setForeground(aktif ? new Color(15, 23, 42) : ANA_METIN_RENGI);
 
-            JLabel durumIsareti = new JLabel(aktif ? "● ÇALIŞIYOR" : "");
-            durumIsareti.setFont(new Font("SansSerif", Font.BOLD, 10));
-            durumIsareti.setForeground(VURGU_MAVI);
+            JPanel sagKisim = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+            sagKisim.setOpaque(false);
+
+            if (aktif) {
+                JLabel durumIsareti = new JLabel("AKTİF");
+                durumIsareti.setFont(new Font("SansSerif", Font.BOLD, 10));
+                durumIsareti.setForeground(new Color(15, 23, 42));
+                sagKisim.add(durumIsareti);
+            }
+
+            final int silinecekIndeks = indeks;
+            JButton silButonu = new JButton("×");
+            silButonu.setFont(new Font("SansSerif", Font.BOLD, 15));
+            silButonu.setForeground(aktif ? new Color(15, 23, 42) : VURGU_PEMBE);
+            silButonu.setOpaque(false);
+            silButonu.setContentAreaFilled(false);
+            silButonu.setBorderPainted(false);
+            silButonu.setFocusPainted(false);
+            silButonu.setBorder(new EmptyBorder(0, 6, 0, 4));
+            silButonu.setPreferredSize(new Dimension(26, 24));
+            silButonu.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            silButonu.setToolTipText("Bu komutu sil");
+            silButonu.addActionListener(ev -> {
+                oynatmayiDurdur();
+                List<Komut> guncelKomutlar = new ArrayList<>(simulasyon.komutlariAl());
+                guncelKomutlar.remove(silinecekIndeks);
+                simulasyonuBastanYenidenCalistir(tazeBaslangicRobotlariniOlustur(), guncelKomutlar);
+            });
+            sagKisim.add(silButonu);
 
             satir.add(siraEtiketi, BorderLayout.WEST);
-            satir.add(durumIsareti, BorderLayout.EAST);
+            satir.add(sagKisim, BorderLayout.EAST);
 
             komutListesiPaneli.add(satir);
-            komutListesiPaneli.add(Box.createVerticalStrut(4));
+            komutListesiPaneli.add(Box.createVerticalStrut(5));
         }
         komutListesiPaneli.revalidate();
         komutListesiPaneli.repaint();
 
-        // Robot telemetri kartları
+        // Robot balon kartları
         robotlarListesiPaneli.removeAll();
         for (SimulasyonAdimKaydi.RobotAnlikDurumu robotDurumu : kayit.robotDurumlariniAl()) {
-            JPanel kart = new JPanel(new BorderLayout(8, 4));
-            kart.setBackground(IKINCIL_YUZEY);
-            kart.setBorder(new CompoundBorder(
-                    new LineBorder(KENARLIK_RENGI, 1, true),
-                    new EmptyBorder(8, 10, 8, 10)));
-            kart.setMaximumSize(new Dimension(Integer.MAX_VALUE, 68));
+            Color temelRenk = ROBOT_RENKLERI[(robotDurumu.numarayiAl() - 1) % ROBOT_RENKLERI.length];
+            boolean takildi = robotTakildiMi(robotDurumu.numarayiAl());
+            boolean soluk = robotDurumu.durumuAl() == RobotDurumu.ENERJISIZ || takildi;
+            Color robotRengi = soluk ? rengiSoldur(temelRenk) : temelRenk;
+            YuvarlakPanel kart = new YuvarlakPanel(soluk ? ARKA_PLAN_UZAY : KART_IC_MORU, KENARLIK_RENGI, 20);
+            kart.setLayout(new BorderLayout(10, 4));
+            kart.setBorder(new EmptyBorder(8, 10, 8, 10));
+            kart.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-            Color robotRengi = ROBOT_RENKLERI[(robotDurumu.numarayiAl() - 1) % ROBOT_RENKLERI.length];
-            JLabel rozet = new JLabel("R" + robotDurumu.numarayiAl(), SwingConstants.CENTER);
-            rozet.setOpaque(true);
-            rozet.setBackground(robotRengi);
-            rozet.setForeground(Color.WHITE);
-            rozet.setFont(new Font("SansSerif", Font.BOLD, 12));
-            rozet.setPreferredSize(new Dimension(32, 32));
+            YuvarlakPanel rozet = new YuvarlakPanel(robotRengi, soluk ? SOLUK_METIN_RENGI : Color.WHITE, 99);
+            rozet.setLayout(new GridBagLayout());
+            rozet.setPreferredSize(new Dimension(34, 34));
+            JLabel rozetYazi = new JLabel("R" + robotDurumu.numarayiAl());
+            rozetYazi.setFont(new Font("SansSerif", Font.BOLD, 12));
+            rozetYazi.setForeground(new Color(15, 23, 42));
+            rozet.add(rozetYazi);
 
             JPanel ortaBilgi = new JPanel();
             ortaBilgi.setLayout(new BoxLayout(ortaBilgi, BoxLayout.Y_AXIS));
-            ortaBilgi.setBackground(IKINCIL_YUZEY);
+            ortaBilgi.setOpaque(false);
 
             JLabel adEtiketi = new JLabel("R" + robotDurumu.numarayiAl() + " • " + robotDurumu.govdeTurunuAl());
             adEtiketi.setFont(new Font("SansSerif", Font.BOLD, 12));
-            adEtiketi.setForeground(ANA_METIN_RENGI);
+            adEtiketi.setForeground(soluk ? SOLUK_METIN_RENGI : ANA_METIN_RENGI);
 
             JLabel konumVeYetenek = new JLabel(String.format("(%d, %d) • %s • %s",
                     robotDurumu.konumXAl(), robotDurumu.konumYAl(),
                     robotDurumu.yonuAl().name(), robotDurumu.yetenekAciklamasiniAl()));
             konumVeYetenek.setFont(new Font("SansSerif", Font.PLAIN, 10));
-            konumVeYetenek.setForeground(IKINCIL_METIN_RENGI);
+            konumVeYetenek.setForeground(SOLUK_METIN_RENGI);
 
             JProgressBar enerjiCubugu = new JProgressBar(0, baslangicEnerjisi);
             enerjiCubugu.setValue(Math.min(baslangicEnerjisi, robotDurumu.enerjiyiAl()));
@@ -446,7 +550,8 @@ public class SimulasyonPenceresi extends JFrame {
             enerjiCubugu.setString("Enerji: " + robotDurumu.enerjiyiAl());
             enerjiCubugu.setFont(new Font("SansSerif", Font.BOLD, 10));
             enerjiCubugu.setForeground(robotRengi);
-            enerjiCubugu.setBackground(Color.WHITE);
+            enerjiCubugu.setBackground(ARKA_PLAN_UZAY);
+            enerjiCubugu.setBorderPainted(false);
             enerjiCubugu.setPreferredSize(new Dimension(120, 15));
 
             ortaBilgi.add(adEtiketi);
@@ -455,32 +560,52 @@ public class SimulasyonPenceresi extends JFrame {
             ortaBilgi.add(enerjiCubugu);
 
             String durumMetni;
-            Color durumArkaPlan;
-            Color durumYaziRengi;
+            Color durumRengi;
             if (robotDurumu.durumuAl() == RobotDurumu.TESLIM) {
                 durumMetni = "TESLİM";
-                durumArkaPlan = VURGU_YESIL_ACIK;
-                durumYaziRengi = VURGU_YESIL;
+                durumRengi = VURGU_NANE;
             } else if (robotDurumu.durumuAl() == RobotDurumu.ENERJISIZ) {
-                durumMetni = "ENERJİSİZ";
-                durumArkaPlan = VURGU_KIRMIZI_ACIK;
-                durumYaziRengi = VURGU_KIRMIZI;
+                durumMetni = "BİTTİ";
+                durumRengi = VURGU_PEMBE;
+            } else if (takildi) {
+                durumMetni = "TAKILDI";
+                durumRengi = VURGU_ALTIN;
             } else {
-                durumMetni = "AKTİF";
-                durumArkaPlan = VURGU_MAVI_ACIK;
-                durumYaziRengi = VURGU_MAVI;
+                durumMetni = "YOLDA";
+                durumRengi = VURGU_TURKUAZ;
             }
 
-            JLabel durumRozeti = new JLabel(durumMetni, SwingConstants.CENTER);
-            durumRozeti.setOpaque(true);
-            durumRozeti.setBackground(durumArkaPlan);
-            durumRozeti.setForeground(durumYaziRengi);
-            durumRozeti.setFont(new Font("SansSerif", Font.BOLD, 10));
-            durumRozeti.setBorder(new EmptyBorder(3, 6, 3, 6));
+            YuvarlakPanel durumRozeti = new YuvarlakPanel(ARKA_PLAN_UZAY, durumRengi, 14);
+            durumRozeti.setLayout(new GridBagLayout());
+            durumRozeti.setBorder(new EmptyBorder(3, 8, 3, 8));
+            JLabel durumYazi = new JLabel(durumMetni);
+            durumYazi.setForeground(durumRengi);
+            durumYazi.setFont(new Font("SansSerif", Font.BOLD, 10));
+            durumRozeti.add(durumYazi);
+
+            JPanel robotSagKisim = new JPanel();
+            robotSagKisim.setLayout(new BoxLayout(robotSagKisim, BoxLayout.X_AXIS));
+            robotSagKisim.setOpaque(false);
+            robotSagKisim.add(durumRozeti);
+            robotSagKisim.add(Box.createHorizontalStrut(6));
+
+            final int silinecekRobotNo = robotDurumu.numarayiAl();
+            JButton robotSilButonu = balonButonOlustur("×", new Color(190, 24, 93), Color.WHITE);
+            robotSilButonu.setFont(new Font("SansSerif", Font.BOLD, 14));
+            robotSilButonu.setBorder(new EmptyBorder(2, 8, 2, 8));
+            robotSilButonu.setToolTipText("Bu robotu sil");
+            robotSilButonu.addActionListener(ev -> {
+                oynatmayiDurdur();
+                List<Robot> guncelRobotlar = tazeBaslangicRobotlariniOlustur();
+                guncelRobotlar.removeIf(r -> r.numarayiAl() == silinecekRobotNo);
+                simulasyonuBastanYenidenCalistir(guncelRobotlar, new ArrayList<>(simulasyon.komutlariAl()));
+            });
+            robotSagKisim.add(robotSilButonu);
 
             kart.add(rozet, BorderLayout.WEST);
             kart.add(ortaBilgi, BorderLayout.CENTER);
-            kart.add(durumRozeti, BorderLayout.EAST);
+            kart.add(robotSagKisim, BorderLayout.EAST);
+            kart.setMaximumSize(new Dimension(Integer.MAX_VALUE, kart.getPreferredSize().height));
 
             robotlarListesiPaneli.add(kart);
             robotlarListesiPaneli.add(Box.createVerticalStrut(6));
@@ -491,6 +616,515 @@ public class SimulasyonPenceresi extends JFrame {
         haritaPaneli.repaint();
     }
 
+    private void yeniKomutEkle() {
+        String girilenMetin = yeniKomutAlani.getText().trim().toUpperCase();
+        if (girilenMetin.isEmpty()) {
+            return;
+        }
+        oynatmayiDurdur();
+        try {
+            int yeniKomutNo = simulasyon.komutlariAl().size() + 1;
+            Komut yeniKomut = KomutFabrikasi.ayristir(girilenMetin, "Arayüz", yeniKomutNo);
+
+            List<Komut> yeniKomutListesi = new ArrayList<>(simulasyon.komutlariAl());
+            yeniKomutListesi.add(yeniKomut);
+
+            simulasyonuBastanYenidenCalistir(tazeBaslangicRobotlariniOlustur(), yeniKomutListesi);
+            yeniKomutAlani.setText("");
+        } catch (GecersizGirdiIstisnasi hata) {
+            JOptionPane.showMessageDialog(this, hata.getMessage(), "Geçersiz Komut", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private List<Robot> tazeBaslangicRobotlariniOlustur() {
+        SimulasyonAdimKaydi baslangicKaydi = adimKayitlari.get(0);
+        List<Robot> tazeRobotlar = new ArrayList<>();
+        for (SimulasyonAdimKaydi.RobotAnlikDurumu durum : baslangicKaydi.robotDurumlariniAl()) {
+            tazeRobotlar.add(new Robot(
+                    durum.numarayiAl(),
+                    GovdeFabrikasi.olustur(durum.govdeTurunuAl()),
+                    durum.konumXAl(),
+                    durum.konumYAl(),
+                    durum.enerjiyiAl()));
+        }
+        return tazeRobotlar;
+    }
+
+    private void simulasyonuBastanYenidenCalistir(List<Robot> baslangicRobotlari, List<Komut> komutListesi) {
+        SimulasyonYoneticisi yeniSimulasyon = new SimulasyonYoneticisi(
+                simulasyon.haritayiAl(), baslangicRobotlari, komutListesi);
+        yeniSimulasyon.calistir();
+        this.simulasyon = yeniSimulasyon;
+        this.adimKayitlari = yeniSimulasyon.adimKayitlariniAl();
+        this.baslangicEnerjisi = baslangicEnerjisiniHesapla();
+        this.gecerliKareIndeksi = Math.min(gecerliKareIndeksi, adimKayitlari.size() - 1);
+        gorunumuYenile();
+    }
+
+    private void zeminFircasiListesiniDoldur() {
+        Object oncekiSecim = zeminFircasiSecici.getSelectedItem();
+        zeminFircasiSecici.removeAllItems();
+        zeminFircasiSecici.addItem("Zemin Seç (Tıkla)");
+        for (Zemin zemin : ZeminFabrikasi.tumZeminleriAl()) {
+            zeminFircasiSecici.addItem(zemin.semboluAl() + "  " + zemin.adiniAl());
+        }
+        if (oncekiSecim != null) {
+            zeminFircasiSecici.setSelectedItem(oncekiSecim);
+        }
+    }
+
+    private void robotVeGovdeEklemePenceresiAc() {
+        oynatmayiDurdur();
+        List<Robot> mevcutBaslangicRobotlari = tazeBaslangicRobotlariniOlustur();
+        int sonrakiNumara = 1;
+        for (Robot r : mevcutBaslangicRobotlari) {
+            if (r.numarayiAl() >= sonrakiNumara) {
+                sonrakiNumara = r.numarayiAl() + 1;
+            }
+        }
+        if (sonrakiNumara > SimulasyonSabitleri.EN_FAZLA_ROBOT_NO) {
+            JOptionPane.showMessageDialog(this,
+                    "En fazla " + SimulasyonSabitleri.EN_FAZLA_ROBOT_NO + " robot eklenebilir.",
+                    "Sınır Doldu", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        JComboBox<String> govdeSecici = new JComboBox<>(GovdeFabrikasi.kayitliTurleriAl().toArray(new String[0]));
+        govdeSecici.addItem("+ Yeni Özel Gövde Tanımla");
+
+        JTextField ozelAdAlani = new JTextField("OZEL_GOVDE");
+        JCheckBox ucabilirKutusu = new JCheckBox("Uçabilir");
+        JCheckBox atlayabilirKutusu = new JCheckBox("Atlayabilir");
+        JCheckBox kayabilirKutusu = new JCheckBox("Kayabilir");
+        JCheckBox yuzebilirKutusu = new JCheckBox("Yüzebilir");
+
+        // Her zemin için enerji maliyeti seçimi (sabit kurallı olanlar hariç)
+        Map<Character, JTextField> zeminMaliyetAlanlari = new HashMap<>();
+        Map<Character, JCheckBox> zeminGecemezKutulari = new HashMap<>();
+
+        JPanel ozelGovdePaneli = new JPanel();
+        ozelGovdePaneli.setLayout(new BoxLayout(ozelGovdePaneli, BoxLayout.Y_AXIS));
+        ozelGovdePaneli.setBorder(BorderFactory.createTitledBorder("Özel Gövde Özellikleri ve Zemin Enerjileri"));
+
+        JPanel adVeYetenekPaneli = new JPanel(new GridLayout(3, 2, 6, 4));
+        adVeYetenekPaneli.add(new JLabel("Yeni Gövde Adı:"));
+        adVeYetenekPaneli.add(ozelAdAlani);
+        adVeYetenekPaneli.add(ucabilirKutusu);
+        adVeYetenekPaneli.add(atlayabilirKutusu);
+        adVeYetenekPaneli.add(kayabilirKutusu);
+        adVeYetenekPaneli.add(yuzebilirKutusu);
+        ozelGovdePaneli.add(adVeYetenekPaneli);
+        ozelGovdePaneli.add(Box.createVerticalStrut(6));
+
+        JPanel zeminMaliyetPaneli = new JPanel(new GridLayout(0, 3, 6, 4));
+        zeminMaliyetPaneli.add(new JLabel("<html><b>Zemin</b></html>"));
+        zeminMaliyetPaneli.add(new JLabel("<html><b>Enerji</b></html>"));
+        zeminMaliyetPaneli.add(new JLabel("<html><b>Durum</b></html>"));
+
+        for (Zemin zemin : ZeminFabrikasi.tumZeminleriAl()) {
+            char sembol = zemin.semboluAl();
+            zeminMaliyetPaneli.add(new JLabel(sembol + " " + zemin.adiniAl()));
+            if (sembol == '.' || sembol == 'H') {
+                JTextField sabitAlan = new JTextField("1");
+                sabitAlan.setEnabled(false);
+                zeminMaliyetPaneli.add(sabitAlan);
+                zeminMaliyetPaneli.add(new JLabel("Sabit kural (1)"));
+            } else if (sembol == 'X') {
+                JTextField sabitAlan = new JTextField("-");
+                sabitAlan.setEnabled(false);
+                zeminMaliyetPaneli.add(sabitAlan);
+                zeminMaliyetPaneli.add(new JLabel("Sabit (Geçemez)"));
+            } else {
+                String varsayilan = (sembol == 'K' || sembol == 'L') ? "3" : (sembol == '~' ? "1" : "2");
+                JTextField maliyetAlani = new JTextField(varsayilan);
+                JCheckBox gecemezKutusu = new JCheckBox("Geçemez", sembol == '~');
+                maliyetAlani.setEnabled(!gecemezKutusu.isSelected());
+                gecemezKutusu.addActionListener(ev -> maliyetAlani.setEnabled(!gecemezKutusu.isSelected()));
+                zeminMaliyetAlanlari.put(sembol, maliyetAlani);
+                zeminGecemezKutulari.put(sembol, gecemezKutusu);
+                zeminMaliyetPaneli.add(maliyetAlani);
+                zeminMaliyetPaneli.add(gecemezKutusu);
+            }
+        }
+        ozelGovdePaneli.add(zeminMaliyetPaneli);
+        ozelGovdePaneli.setVisible(false);
+
+        // Başlangıç için ilk boş (robot olmayan ve engel olmayan) hücreyi bul
+        IzgaraHarita harita = simulasyon.haritayiAl();
+        int bosX = 0;
+        int bosY = 0;
+        boolean bosBulundu = false;
+        for (int satir = 0; satir < harita.yuksekligiAl() && !bosBulundu; satir++) {
+            for (int sutun = 0; sutun < harita.genisligiAl() && !bosBulundu; sutun++) {
+                if (harita.zeminiAl(sutun, satir).gecisiEngellerMi()) {
+                    continue;
+                }
+                boolean dolu = false;
+                for (Robot r : mevcutBaslangicRobotlari) {
+                    if (r.konumXAl() == sutun && r.konumYAl() == satir) {
+                        dolu = true;
+                        break;
+                    }
+                }
+                if (!dolu) {
+                    bosX = sutun;
+                    bosY = satir;
+                    bosBulundu = true;
+                }
+            }
+        }
+
+        JTextField konumXAlani = new JTextField(String.valueOf(bosX));
+        JTextField konumYAlani = new JTextField(String.valueOf(bosY));
+        JTextField enerjiAlani = new JTextField(String.valueOf(baslangicEnerjisi));
+
+        JPanel form = new JPanel();
+        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
+        JPanel ustForm = new JPanel(new GridLayout(4, 2, 8, 6));
+        ustForm.add(new JLabel("Gövde Türü:"));
+        ustForm.add(govdeSecici);
+        ustForm.add(new JLabel("Başlangıç X:"));
+        ustForm.add(konumXAlani);
+        ustForm.add(new JLabel("Başlangıç Y:"));
+        ustForm.add(konumYAlani);
+        ustForm.add(new JLabel("Başlangıç Enerjisi:"));
+        ustForm.add(enerjiAlani);
+
+        form.add(ustForm);
+        form.add(Box.createVerticalStrut(8));
+        form.add(ozelGovdePaneli);
+
+        govdeSecici.addActionListener(e -> {
+            boolean ozelSecildi = "+ Yeni Özel Gövde Tanımla".equals(govdeSecici.getSelectedItem());
+            ozelGovdePaneli.setVisible(ozelSecildi);
+            Window pencere = SwingUtilities.getWindowAncestor(form);
+            if (pencere != null) {
+                pencere.pack();
+            }
+        });
+
+        int sonuc = JOptionPane.showConfirmDialog(this, form,
+                "Robot #" + sonrakiNumara + " / Gövde Ekle", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (sonuc != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        try {
+            int x = Integer.parseInt(konumXAlani.getText().trim());
+            int y = Integer.parseInt(konumYAlani.getText().trim());
+            int enerji = Integer.parseInt(enerjiAlani.getText().trim());
+
+            if (!harita.sinirlarIcindeMi(x, y)) {
+                throw new IllegalArgumentException("Konum harita sınırları dışında.");
+            }
+            if (enerji < 0) {
+                throw new IllegalArgumentException("Enerji negatif olamaz.");
+            }
+            for (Robot r : mevcutBaslangicRobotlari) {
+                if (r.konumXAl() == x && r.konumYAl() == y) {
+                    throw new IllegalArgumentException("Bu hücrede zaten başka bir robot başlıyor.");
+                }
+            }
+
+            String secilenGovdeAdi = (String) govdeSecici.getSelectedItem();
+            if ("+ Yeni Özel Gövde Tanımla".equals(secilenGovdeAdi)) {
+                String yeniAd = ozelAdAlani.getText().trim().toUpperCase().replaceAll("\\s+", "_");
+                if (yeniAd.isEmpty()) {
+                    throw new IllegalArgumentException("Gövde adı boş olamaz.");
+                }
+                Map<Character, Integer> ozelMaliyetler = new HashMap<>();
+                for (Map.Entry<Character, JTextField> kayit : zeminMaliyetAlanlari.entrySet()) {
+                    char sembol = kayit.getKey();
+                    if (zeminGecemezKutulari.get(sembol).isSelected()) {
+                        ozelMaliyetler.put(sembol, -1);
+                    } else {
+                        int maliyet = Integer.parseInt(kayit.getValue().getText().trim());
+                        if (maliyet < 0) {
+                            throw new IllegalArgumentException("Enerji maliyeti negatif olamaz.");
+                        }
+                        ozelMaliyetler.put(sembol, maliyet);
+                    }
+                }
+
+                boolean ucabilir = ucabilirKutusu.isSelected();
+                boolean atlayabilir = atlayabilirKutusu.isSelected();
+                boolean kayabilir = kayabilirKutusu.isSelected();
+                boolean yuzebilir = yuzebilirKutusu.isSelected();
+                String aciklama = (ucabilir || atlayabilir || kayabilir || yuzebilir)
+                        ? String.join(", ",
+                                ucabilir ? "uçabilir" : "",
+                                atlayabilir ? "atlayabilir" : "",
+                                kayabilir ? "kayabilir" : "",
+                                yuzebilir ? "yüzebilir" : "")
+                                .replaceAll("^(, )+|(, )+$", "").replaceAll("(, ){2,}", ", ")
+                        : "özel maliyetli";
+
+                GovdeFabrikasi.kaydet(yeniAd, () -> new Govde() {
+                    @Override
+                    public String turAdiniAl() {
+                        return yeniAd;
+                    }
+
+                    @Override
+                    public String yetenekAciklamasiniAl() {
+                        return aciklama;
+                    }
+
+                    @Override
+                    public boolean ucabilirMi() {
+                        return ucabilir;
+                    }
+
+                    @Override
+                    public boolean atlayabilirMi() {
+                        return atlayabilir;
+                    }
+
+                    @Override
+                    public boolean kayabilirMi() {
+                        return kayabilir;
+                    }
+
+                    @Override
+                    public boolean yuzebilirMi() {
+                        return yuzebilir;
+                    }
+
+                    @Override
+                    public Integer ozelZeminMaliyetiAl(char zeminSembolu) {
+                        return ozelMaliyetler.get(zeminSembolu);
+                    }
+                });
+                secilenGovdeAdi = yeniAd;
+            }
+
+            Govde govde = GovdeFabrikasi.olustur(secilenGovdeAdi);
+            mevcutBaslangicRobotlari.add(new Robot(sonrakiNumara, govde, x, y, enerji));
+            simulasyonuBastanYenidenCalistir(mevcutBaslangicRobotlari, new ArrayList<>(simulasyon.komutlariAl()));
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Sayısal alanlara geçerli tam sayı girilmelidir.", "Hata", JOptionPane.ERROR_MESSAGE);
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Hata", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void yeniZeminTanimlaPenceresiAc() {
+        oynatmayiDurdur();
+        JTextField sembolAlani = new JTextField("M");
+        JTextField adAlani = new JTextField("Manyetik Alan");
+        JCheckBox kayganKutusu = new JCheckBox("Kaygan Zemin");
+        JCheckBox teslimKutusu = new JCheckBox("Teslim Noktası");
+
+        JPanel ustBilgi = new JPanel(new GridLayout(3, 2, 8, 6));
+        ustBilgi.add(new JLabel("Tek Karakter Sembol:"));
+        ustBilgi.add(sembolAlani);
+        ustBilgi.add(new JLabel("Zemin Adı:"));
+        ustBilgi.add(adAlani);
+        ustBilgi.add(kayganKutusu);
+        ustBilgi.add(teslimKutusu);
+
+        Map<String, JTextField> govdeMaliyetAlanlari = new HashMap<>();
+        Map<String, JCheckBox> govdeGecemezKutulari = new HashMap<>();
+
+        JPanel govdeMaliyetPaneli = new JPanel(new GridLayout(0, 3, 6, 4));
+        govdeMaliyetPaneli.setBorder(BorderFactory.createTitledBorder("Robot Gövdelerine Göre Enerji Maliyeti"));
+        govdeMaliyetPaneli.add(new JLabel("<html><b>Gövde Türü</b></html>"));
+        govdeMaliyetPaneli.add(new JLabel("<html><b>Enerji</b></html>"));
+        govdeMaliyetPaneli.add(new JLabel("<html><b>Geçiş</b></html>"));
+
+        for (String govdeTuru : GovdeFabrikasi.kayitliTurleriAl()) {
+            JTextField maliyetAlani = new JTextField("HAVALI".equals(govdeTuru) ? "1" : "2");
+            JCheckBox gecemezKutusu = new JCheckBox("Geçemez");
+            gecemezKutusu.addActionListener(ev -> maliyetAlani.setEnabled(!gecemezKutusu.isSelected()));
+            govdeMaliyetAlanlari.put(govdeTuru, maliyetAlani);
+            govdeGecemezKutulari.put(govdeTuru, gecemezKutusu);
+            govdeMaliyetPaneli.add(new JLabel(govdeTuru));
+            govdeMaliyetPaneli.add(maliyetAlani);
+            govdeMaliyetPaneli.add(gecemezKutusu);
+        }
+
+        JPanel form = new JPanel();
+        form.setLayout(new BoxLayout(form, BoxLayout.Y_AXIS));
+        form.add(ustBilgi);
+        form.add(Box.createVerticalStrut(8));
+        form.add(govdeMaliyetPaneli);
+
+        int sonuc = JOptionPane.showConfirmDialog(this, form,
+                "Yeni Zemin Türü Tanımla", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (sonuc != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        try {
+            String sembolMetni = sembolAlani.getText().trim();
+            if (sembolMetni.length() != 1 || Character.isDigit(sembolMetni.charAt(0))) {
+                throw new IllegalArgumentException("Sembol tek bir karakter olmalı ve rakam olmamalıdır.");
+            }
+            char sembol = sembolMetni.charAt(0);
+            String zeminAdi = adAlani.getText().trim();
+            if (zeminAdi.isEmpty()) {
+                throw new IllegalArgumentException("Zemin adı boş olamaz.");
+            }
+
+            Map<String, Integer> govdeMaliyetleri = new HashMap<>();
+            for (String govdeTuru : govdeMaliyetAlanlari.keySet()) {
+                if (govdeGecemezKutulari.get(govdeTuru).isSelected()) {
+                    govdeMaliyetleri.put(govdeTuru, -1);
+                } else {
+                    int maliyet = Integer.parseInt(govdeMaliyetAlanlari.get(govdeTuru).getText().trim());
+                    if (maliyet < 0) {
+                        throw new IllegalArgumentException("Enerji maliyeti negatif olamaz.");
+                    }
+                    govdeMaliyetleri.put(govdeTuru, maliyet);
+                }
+            }
+
+            boolean kayganMi = kayganKutusu.isSelected();
+            boolean teslimMi = teslimKutusu.isSelected();
+
+            Zemin yeniZemin = new Zemin() {
+                @Override
+                public char semboluAl() {
+                    return sembol;
+                }
+
+                @Override
+                public String adiniAl() {
+                    return zeminAdi;
+                }
+
+                @Override
+                public boolean kayganZeminMi() {
+                    return kayganMi;
+                }
+
+                @Override
+                public boolean teslimNoktasiMi() {
+                    return teslimMi;
+                }
+
+                @Override
+                public boolean girisiCozumle(Robot robot, SimulasyonBaglami baglam, int hedefX, int hedefY, int yatayYon, int dikeyYon) {
+                    int maliyet = govdeMaliyetleri.getOrDefault(robot.govdeyiAl().turAdiniAl(), 1);
+                    if (maliyet < 0) {
+                        return false;
+                    }
+                    if (!standartGecisDene(robot, hedefX, hedefY, maliyet)) {
+                        return false;
+                    }
+                    if (teslimMi) {
+                        robot.teslimEdildiOlarakIsaretle();
+                        return false;
+                    }
+                    return true;
+                }
+            };
+
+            ZeminFabrikasi.kaydet(yeniZemin);
+            zeminFircasiListesiniDoldur();
+            zeminFircasiSecici.setSelectedItem(sembol + "  " + zeminAdi);
+            rehberOgesiEkle(rehberKarti, sembol, zeminAdi);
+            rehberKarti.revalidate();
+            rehberKarti.repaint();
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Enerji maliyetleri tam sayı olmalıdır.", "Hata", JOptionPane.ERROR_MESSAGE);
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Hata", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void kaydirmaCubugunuBicimlendir(JScrollBar kaydirmaCubugu) {
+        kaydirmaCubugu.setUnitIncrement(18);
+        kaydirmaCubugu.setPreferredSize(new Dimension(8, 0));
+        kaydirmaCubugu.setOpaque(false);
+        kaydirmaCubugu.setUI(new BasicScrollBarUI() {
+            @Override
+            protected void configureScrollBarColors() {
+                this.thumbColor = new Color(129, 140, 248, 170);
+                this.trackColor = KART_MORU;
+            }
+
+            @Override
+            protected JButton createDecreaseButton(int yon) {
+                return bosKaydirmaButonu();
+            }
+
+            @Override
+            protected JButton createIncreaseButton(int yon) {
+                return bosKaydirmaButonu();
+            }
+
+            @Override
+            protected void paintTrack(Graphics g, JComponent c, Rectangle r) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(KART_MORU);
+                g2.fillRoundRect(r.x, r.y, r.width, r.height, 8, 8);
+                g2.dispose();
+            }
+
+            @Override
+            protected void paintThumb(Graphics g, JComponent c, Rectangle r) {
+                if (r.isEmpty() || !kaydirmaCubugu.isEnabled()) {
+                    return;
+                }
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(thumbColor);
+                g2.fillRoundRect(r.x + 1, r.y + 2, r.width - 2, Math.max(16, r.height - 4), 8, 8);
+                g2.dispose();
+            }
+
+            private JButton bosKaydirmaButonu() {
+                JButton buton = new JButton();
+                buton.setPreferredSize(new Dimension(0, 0));
+                buton.setMinimumSize(new Dimension(0, 0));
+                buton.setMaximumSize(new Dimension(0, 0));
+                return buton;
+            }
+        });
+    }
+
+    private boolean robotTakildiMi(int robotNumarasi) {
+        String robotEtiketi = ", R" + robotNumarasi + " ";
+        for (int indeks = gecerliKareIndeksi; indeks >= 1; indeks--) {
+            SimulasyonAdimKaydi adim = adimKayitlari.get(indeks);
+            String aciklama = adim.olayAciklamasiniAl();
+            if (aciklama.contains(robotEtiketi)) {
+                if (!aciklama.contains("(ILERI ")) {
+                    return false;
+                }
+                SimulasyonAdimKaydi onceki = adimKayitlari.get(indeks - 1);
+                SimulasyonAdimKaydi.RobotAnlikDurumu simdikiDurum = robotDurumunuBul(adim, robotNumarasi);
+                SimulasyonAdimKaydi.RobotAnlikDurumu oncekiDurum = robotDurumunuBul(onceki, robotNumarasi);
+                if (simdikiDurum == null || oncekiDurum == null) {
+                    return false;
+                }
+                return simdikiDurum.durumuAl() == RobotDurumu.AKTIF
+                        && simdikiDurum.konumXAl() == oncekiDurum.konumXAl()
+                        && simdikiDurum.konumYAl() == oncekiDurum.konumYAl();
+            }
+        }
+        return false;
+    }
+
+    private static SimulasyonAdimKaydi.RobotAnlikDurumu robotDurumunuBul(SimulasyonAdimKaydi kayit, int robotNumarasi) {
+        for (SimulasyonAdimKaydi.RobotAnlikDurumu durum : kayit.robotDurumlariniAl()) {
+            if (durum.numarayiAl() == robotNumarasi) {
+                return durum;
+            }
+        }
+        return null;
+    }
+
+    private static Color rengiSoldur(Color renk) {
+        int gri = (renk.getRed() + renk.getGreen() + renk.getBlue()) / 3;
+        int kirmizi = (renk.getRed() + gri * 2) / 3;
+        int yesil = (renk.getGreen() + gri * 2) / 3;
+        int mavi = (renk.getBlue() + gri * 2) / 3;
+        return new Color(kirmizi, yesil, mavi, 145);
+    }
+
     private void oynatmayiAcKapa() {
         if (oynatmaZamanlayicisi.isRunning()) {
             oynatmayiDurdur();
@@ -498,7 +1132,7 @@ public class SimulasyonPenceresi extends JFrame {
             if (gecerliKareIndeksi >= adimKayitlari.size() - 1) {
                 gecerliKareIndeksi = 0;
             }
-            oynatDuraklatButonu.setText("❚❚ Duraklat");
+            oynatDuraklatButonu.setText("Duraklat");
             oynatmaZamanlayicisi.start();
         }
     }
@@ -507,7 +1141,7 @@ public class SimulasyonPenceresi extends JFrame {
         if (oynatmaZamanlayicisi.isRunning()) {
             oynatmaZamanlayicisi.stop();
         }
-        oynatDuraklatButonu.setText("▶ Oynat");
+        oynatDuraklatButonu.setText("Oynat");
     }
 
     private void birAdimIlerleVeyaDur() {
@@ -563,96 +1197,242 @@ public class SimulasyonPenceresi extends JFrame {
         }
     }
 
-    private JButton bicimliButonOlustur(String metin, Color arkaPlan, Color yaziRengi, Color kenarlikRengi) {
-        JButton buton = new JButton(metin);
-        buton.setBackground(arkaPlan);
-        buton.setForeground(yaziRengi);
+    private JButton balonButonOlustur(String metin, Color arkaPlan, Color yaziRengi) {
+        JButton buton = new JButton(metin) {
+            @Override
+            protected void paintComponent(Graphics grafik) {
+                Graphics2D g2 = (Graphics2D) grafik.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(getModel().isRollover() ? arkaPlan.brighter() : arkaPlan);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), getHeight(), getHeight());
+                g2.dispose();
+                super.paintComponent(grafik);
+            }
+        };
+        buton.setContentAreaFilled(false);
+        buton.setBorderPainted(false);
         buton.setFocusPainted(false);
-        buton.setFont(new Font("SansSerif", Font.BOLD, 11));
-        buton.setBorder(new CompoundBorder(
-                new LineBorder(kenarlikRengi, 1, true),
-                new EmptyBorder(6, 11, 6, 11)));
+        buton.setForeground(yaziRengi);
+        buton.setFont(new Font("SansSerif", Font.BOLD, 12));
+        buton.setBorder(new EmptyBorder(7, 15, 7, 15));
         buton.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return buton;
     }
 
-    private static void zeminHucresiCiz(Graphics2D grafik2D, char sembol, int x, int y, int genislik, int yukseklik) {
+    private static void zeminHucresiCiz(Graphics2D g2, char sembol, int x, int y, int g, int yk) {
+        int yuvarlak = Math.max(6, g / 4);
         switch (sembol) {
-            case 'T':
-                grafik2D.setColor(new Color(254, 243, 199));
-                grafik2D.fillRect(x, y, genislik, yukseklik);
-                grafik2D.setColor(new Color(217, 119, 6, 170));
-                grafik2D.fillOval(x + genislik / 4, y + hOran(yukseklik, 0.3), 4, 4);
-                grafik2D.fillOval(x + genislik / 2, y + hOran(yukseklik, 0.55), 3, 3);
-                grafik2D.fillOval(x + (2 * genislik) / 3, y + hOran(yukseklik, 0.28), 4, 4);
+            case 'T': // Kum / Toz fırtınası: altın kum tepesi ve uçuşan kum taneleri
+                g2.setColor(new Color(217, 119, 6));
+                g2.fillRoundRect(x, y, g, yk, yuvarlak, yuvarlak);
+                g2.setColor(new Color(253, 224, 71));
+                g2.fillArc(x + 2, y + yk / 2, g - 4, yk / 2 + 2, 0, 180);
+                g2.setColor(new Color(254, 249, 195, 220));
+                g2.fillOval(x + g / 5, y + yk / 4, Math.max(3, g / 8), Math.max(3, g / 8));
+                g2.fillOval(x + (3 * g) / 5, y + yk / 5, Math.max(3, g / 9), Math.max(3, g / 9));
+                g2.fillOval(x + g / 2, y + (2 * yk) / 5, Math.max(2, g / 10), Math.max(2, g / 10));
                 break;
-            case 'K':
-                grafik2D.setColor(new Color(203, 213, 225));
-                grafik2D.fillRect(x, y, genislik, yukseklik);
-                grafik2D.setColor(new Color(148, 163, 184));
-                grafik2D.fillOval(x + genislik / 5, y + yukseklik / 5, (3 * genislik) / 5, (3 * yukseklik) / 5);
-                grafik2D.setColor(new Color(100, 116, 139));
-                grafik2D.fillOval(x + genislik / 3, y + yukseklik / 3, genislik / 3, yukseklik / 3);
+            case 'K': // Kraterli kaya: yuvarlak gök taşı + krater çukurları
+                g2.setColor(new Color(71, 85, 105));
+                g2.fillRoundRect(x, y, g, yk, yuvarlak, yuvarlak);
+                g2.setColor(new Color(148, 163, 184));
+                g2.fillOval(x + g / 6, y + yk / 6, (2 * g) / 3, (2 * yk) / 3);
+                g2.setColor(new Color(51, 65, 85));
+                g2.fillOval(x + g / 3, y + yk / 3, g / 4, yk / 4);
+                g2.fillOval(x + (3 * g) / 5, y + yk / 2, g / 6, yk / 6);
                 break;
-            case '~':
-                grafik2D.setColor(new Color(186, 230, 253));
-                grafik2D.fillRect(x, y, genislik, yukseklik);
-                grafik2D.setColor(new Color(2, 132, 199, 190));
-                grafik2D.setStroke(new BasicStroke(1.6f));
-                grafik2D.drawArc(x + 3, y + yukseklik / 3, genislik / 2 - 3, yukseklik / 4, 0, 180);
-                grafik2D.drawArc(x + genislik / 2, y + yukseklik / 3, genislik / 2 - 3, yukseklik / 4, 180, 180);
+            case '~': // Metan gölü: baloncuklu turkuaz sıvı
+                g2.setColor(new Color(14, 116, 144));
+                g2.fillRoundRect(x, y, g, yk, yuvarlak, yuvarlak);
+                g2.setColor(new Color(103, 232, 249, 210));
+                g2.fillOval(x + g / 4, y + yk / 4, Math.max(4, g / 5), Math.max(4, g / 5));
+                g2.fillOval(x + (3 * g) / 5, y + yk / 2, Math.max(3, g / 6), Math.max(3, g / 6));
+                g2.setColor(new Color(207, 250, 254, 180));
+                g2.setStroke(new BasicStroke(1.5f));
+                g2.drawArc(x + 4, y + (2 * yk) / 3, g - 8, yk / 4, 0, 180);
                 break;
-            case 'I':
-                grafik2D.setColor(new Color(224, 242, 254));
-                grafik2D.fillRect(x, y, genislik, yukseklik);
-                grafik2D.setColor(new Color(56, 189, 248));
-                grafik2D.setStroke(new BasicStroke(1.5f));
-                grafik2D.drawLine(x + 4, y + yukseklik - 4, x + genislik / 2, y + 4);
-                grafik2D.drawLine(x + genislik / 2, y + yukseklik - 4, x + genislik - 4, y + 5);
+            case 'I': // Buz kabuğu: parlak buz kristali (kar tanesi yıldızı)
+                g2.setColor(new Color(125, 211, 252));
+                g2.fillRoundRect(x, y, g, yk, yuvarlak, yuvarlak);
+                g2.setColor(new Color(224, 242, 254));
+                g2.setStroke(new BasicStroke(1.8f));
+                int mx = x + g / 2;
+                int my = y + yk / 2;
+                int kol = Math.max(4, g / 3);
+                g2.drawLine(mx - kol, my, mx + kol, my);
+                g2.drawLine(mx, my - kol, mx, my + kol);
+                g2.drawLine(mx - kol + 2, my - kol + 2, mx + kol - 2, my + kol - 2);
+                g2.drawLine(mx + kol - 2, my - kol + 2, mx - kol + 2, my + kol - 2);
                 break;
-            case 'L':
-                grafik2D.setColor(new Color(254, 215, 170));
-                grafik2D.fillRect(x, y, genislik, yukseklik);
-                grafik2D.setColor(new Color(234, 88, 12));
-                grafik2D.setStroke(new BasicStroke(1.8f));
-                grafik2D.drawLine(x + 4, y + yukseklik / 2, x + genislik / 2, y + yukseklik / 3);
-                grafik2D.drawLine(x + genislik / 2, y + yukseklik / 3, x + genislik - 4, y + (2 * yukseklik) / 3);
+            case 'L': // Lav akıntısı: kızıl magma ve parlayan lav baloncukları
+                g2.setColor(new Color(185, 28, 28));
+                g2.fillRoundRect(x, y, g, yk, yuvarlak, yuvarlak);
+                g2.setColor(new Color(249, 115, 22));
+                g2.fillOval(x + g / 5, y + yk / 3, g / 3, yk / 3);
+                g2.fillOval(x + (3 * g) / 5, y + yk / 5, g / 4, yk / 4);
+                g2.setColor(new Color(253, 224, 71));
+                g2.fillOval(x + g / 4, y + yk / 2, Math.max(3, g / 7), Math.max(3, g / 7));
+                g2.fillOval(x + (2 * g) / 3, y + (3 * yk) / 5, Math.max(3, g / 8), Math.max(3, g / 8));
                 break;
-            case 'X':
-                grafik2D.setColor(new Color(100, 116, 139));
-                grafik2D.fillRect(x, y, genislik, yukseklik);
-                grafik2D.setColor(Color.WHITE);
-                grafik2D.setStroke(new BasicStroke(2f));
-                grafik2D.drawLine(x + 5, y + 5, x + genislik - 5, y + yukseklik - 5);
-                grafik2D.drawLine(x + genislik - 5, y + 5, x + 5, y + yukseklik - 5);
+            case 'X': // Engel: yuvarlak köşeli kırmızı-gri bariyer
+                g2.setColor(new Color(63, 63, 92));
+                g2.fillRoundRect(x, y, g, yk, yuvarlak, yuvarlak);
+                g2.setColor(VURGU_PEMBE);
+                g2.setStroke(new BasicStroke(2.2f));
+                g2.drawOval(x + 4, y + 4, g - 8, yk - 8);
+                g2.drawLine(x + 6, y + 6, x + g - 6, y + yk - 6);
                 break;
-            case 'H':
-                grafik2D.setColor(VURGU_YESIL_ACIK);
-                grafik2D.fillRect(x, y, genislik, yukseklik);
-                grafik2D.setColor(VURGU_YESIL);
-                grafik2D.setStroke(new BasicStroke(1.8f));
-                grafik2D.drawRect(x + 2, y + 2, genislik - 4, yukseklik - 4);
-                grafik2D.setFont(new Font("SansSerif", Font.BOLD, Math.max(10, yukseklik / 3)));
-                FontMetrics yaziOlcusu = grafik2D.getFontMetrics();
+            case 'H': // Teslim rampası: parlayan nane yeşili hedef balonu
+                g2.setColor(new Color(16, 185, 129));
+                g2.fillRoundRect(x, y, g, yk, yuvarlak, yuvarlak);
+                g2.setColor(new Color(209, 250, 229));
+                g2.setStroke(new BasicStroke(1.8f));
+                g2.drawRoundRect(x + 3, y + 3, g - 6, yk - 6, yuvarlak, yuvarlak);
+                g2.setFont(new Font("SansSerif", Font.BOLD, Math.max(10, yk / 3)));
+                FontMetrics yaziOlcusu = g2.getFontMetrics();
                 String rampaSembolu = "H";
-                grafik2D.drawString(rampaSembolu, x + (genislik - yaziOlcusu.stringWidth(rampaSembolu)) / 2,
-                        y + (yukseklik + yaziOlcusu.getAscent()) / 2 - 2);
+                g2.drawString(rampaSembolu, x + (g - yaziOlcusu.stringWidth(rampaSembolu)) / 2,
+                        y + (yk + yaziOlcusu.getAscent()) / 2 - 2);
                 break;
             default:
-                grafik2D.setColor(new Color(248, 250, 252));
-                grafik2D.fillRect(x, y, genislik, yukseklik);
+                if (sembol == '.') {
+                    g2.setColor(new Color(55, 50, 120));
+                    g2.fillRoundRect(x, y, g, yk, yuvarlak, yuvarlak);
+                    g2.setColor(new Color(129, 140, 248, 70));
+                    g2.fillOval(x + g / 2 - 2, y + yk / 2 - 2, 4, 4);
+                } else {
+                    g2.setColor(new Color(126, 34, 206));
+                    g2.fillRoundRect(x, y, g, yk, yuvarlak, yuvarlak);
+                    g2.setColor(new Color(233, 213, 255));
+                    g2.setFont(new Font("SansSerif", Font.BOLD, Math.max(10, yk / 3)));
+                    FontMetrics ozelYaziOlcusu = g2.getFontMetrics();
+                    String s = String.valueOf(sembol);
+                    g2.drawString(s, x + (g - ozelYaziOlcusu.stringWidth(s)) / 2,
+                            y + (yk + ozelYaziOlcusu.getAscent()) / 2 - 2);
+                }
                 break;
         }
     }
 
-    private static int hOran(int deger, double oran) {
-        return (int) Math.round(deger * oran);
+    /**
+     * Yatay taşmayı önleyip yalnızca dikey kaydırmaya izin veren yardımcı panel.
+     */
+    private static class DikeyKaydirilabilirPanel extends JPanel implements Scrollable {
+        DikeyKaydirilabilirPanel() {
+            super(new BorderLayout());
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle gorunenAlan, int yon, int yonDegeri) {
+            return 18;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle gorunenAlan, int yon, int yonDegeri) {
+            return 54;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
+    }
+
+    /**
+     * Yuvarlak köşeli kart ve rozetler için yardımcı panel.
+     */
+    private static class YuvarlakPanel extends JPanel {
+        private final Color dolguRengi;
+        private final Color kenarlikRengi;
+        private final int koseYaricapi;
+
+        YuvarlakPanel(Color dolguRengi, Color kenarlikRengi, int koseYaricapi) {
+            this.dolguRengi = dolguRengi;
+            this.kenarlikRengi = kenarlikRengi;
+            this.koseYaricapi = koseYaricapi;
+            setOpaque(false);
+        }
+
+        @Override
+        protected void paintComponent(Graphics grafik) {
+            Graphics2D g2 = (Graphics2D) grafik.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int r = Math.min(koseYaricapi, Math.min(getWidth(), getHeight()));
+            g2.setColor(dolguRengi);
+            g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, r, r);
+            g2.setColor(kenarlikRengi);
+            g2.setStroke(new BasicStroke(1.3f));
+            g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, r, r);
+            g2.dispose();
+            super.paintComponent(grafik);
+        }
     }
 
     private class HaritaPaneli extends JPanel {
 
         HaritaPaneli() {
-            setBackground(KART_ARKA_PLAN);
+            setOpaque(false);
+            setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+            addMouseListener(new MouseAdapter() {
+                @Override
+                public void mouseClicked(MouseEvent olay) {
+                    IzgaraHarita harita = simulasyon.haritayiAl();
+                    int sutunSayisi = harita.genisligiAl();
+                    int satirSayisi = harita.yuksekligiAl();
+                    int solBosluk = 32;
+                    int ustBosluk = 28;
+                    int sagBosluk = 16;
+                    int altBosluk = 16;
+                    int kullanilabilirGenislik = getWidth() - solBosluk - sagBosluk;
+                    int kullanilabilirYukseklik = getHeight() - ustBosluk - altBosluk;
+                    int hucreBoyutu = Math.max(24, Math.min(kullanilabilirGenislik / sutunSayisi, kullanilabilirYukseklik / satirSayisi));
+                    int baslangicX = solBosluk + (kullanilabilirGenislik - hucreBoyutu * sutunSayisi) / 2;
+                    int baslangicY = ustBosluk + (kullanilabilirYukseklik - hucreBoyutu * satirSayisi) / 2;
+
+                    int sutun = (olay.getX() - baslangicX) / hucreBoyutu;
+                    int satir = (olay.getY() - baslangicY) / hucreBoyutu;
+                    if (olay.getX() < baslangicX || olay.getY() < baslangicY || !harita.sinirlarIcindeMi(sutun, satir)) {
+                        return;
+                    }
+
+                    boolean sagTik = SwingUtilities.isRightMouseButton(olay);
+                    if (!sagTik && zeminFircasiSecici != null && zeminFircasiSecici.getSelectedIndex() > 0) {
+                        String secim = (String) zeminFircasiSecici.getSelectedItem();
+                        if (secim != null && !secim.isEmpty()) {
+                            Zemin secilenZemin = ZeminFabrikasi.semboldenAl(secim.charAt(0));
+                            if (secilenZemin != null) {
+                                oynatmayiDurdur();
+                                harita.zeminiAyarla(sutun, satir, secilenZemin);
+                                simulasyonuBastanYenidenCalistir(tazeBaslangicRobotlariniOlustur(), new ArrayList<>(simulasyon.komutlariAl()));
+                                return;
+                            }
+                        }
+                    }
+
+                    // Fırça seçili değilse veya sağ tıklandıysa doğrudan hücre için zemin menüsü aç
+                    JPopupMenu zeminMenusu = new JPopupMenu();
+                    for (Zemin zemin : ZeminFabrikasi.tumZeminleriAl()) {
+                        JMenuItem oge = new JMenuItem(zemin.semboluAl() + "  " + zemin.adiniAl());
+                        oge.addActionListener(e -> {
+                            oynatmayiDurdur();
+                            harita.zeminiAyarla(sutun, satir, zemin);
+                            simulasyonuBastanYenidenCalistir(tazeBaslangicRobotlariniOlustur(), new ArrayList<>(simulasyon.komutlariAl()));
+                        });
+                        zeminMenusu.add(oge);
+                    }
+                    zeminMenusu.show(HaritaPaneli.this, olay.getX(), olay.getY());
+                }
+            });
         }
 
         @Override
@@ -670,7 +1450,8 @@ public class SimulasyonPenceresi extends JFrame {
 
             int kullanilabilirGenislik = getWidth() - solBosluk - sagBosluk;
             int kullanilabilirYukseklik = getHeight() - ustBosluk - altBosluk;
-            int hucreBoyutu = Math.max(22, Math.min(kullanilabilirGenislik / sutunSayisi, kullanilabilirYukseklik / satirSayisi));
+            int hucreBoyutu = Math.max(24, Math.min(kullanilabilirGenislik / sutunSayisi, kullanilabilirYukseklik / satirSayisi));
+            int hucreBoslugu = Math.max(2, hucreBoyutu / 14);
 
             int izgaraGenisligi = hucreBoyutu * sutunSayisi;
             int izgaraYuksekligi = hucreBoyutu * satirSayisi;
@@ -681,7 +1462,7 @@ public class SimulasyonPenceresi extends JFrame {
             grafik2D.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
             // Eksen etiketleri
-            grafik2D.setColor(IKINCIL_METIN_RENGI);
+            grafik2D.setColor(SOLUK_METIN_RENGI);
             grafik2D.setFont(new Font("SansSerif", Font.BOLD, 11));
             for (int sutun = 0; sutun < sutunSayisi; sutun++) {
                 String etiket = String.valueOf(sutun);
@@ -695,20 +1476,18 @@ public class SimulasyonPenceresi extends JFrame {
                         baslangicY + satir * hucreBoyutu + (hucreBoyutu + yaziOlcusu.getAscent()) / 2 - 2);
             }
 
-            // Zemin hücreleri
+            // Zemin hücreleri (aralıklı bubbly kutucuklar)
             for (int satir = 0; satir < satirSayisi; satir++) {
                 for (int sutun = 0; sutun < sutunSayisi; sutun++) {
                     Zemin zemin = harita.zeminiAl(sutun, satir);
-                    int hucreX = baslangicX + sutun * hucreBoyutu;
-                    int hucreY = baslangicY + satir * hucreBoyutu;
-                    zeminHucresiCiz(grafik2D, zemin.semboluAl(), hucreX, hucreY, hucreBoyutu, hucreBoyutu);
-                    grafik2D.setColor(KENARLIK_RENGI);
-                    grafik2D.setStroke(new BasicStroke(1f));
-                    grafik2D.drawRect(hucreX, hucreY, hucreBoyutu, hucreBoyutu);
+                    int hucreX = baslangicX + sutun * hucreBoyutu + hucreBoslugu;
+                    int hucreY = baslangicY + satir * hucreBoyutu + hucreBoslugu;
+                    int cizimBoyutu = hucreBoyutu - 2 * hucreBoslugu;
+                    zeminHucresiCiz(grafik2D, zemin.semboluAl(), hucreX, hucreY, cizimBoyutu, cizimBoyutu);
                 }
             }
 
-            // Robotlar
+            // Balon robotlar
             for (SimulasyonAdimKaydi.RobotAnlikDurumu robotDurumu : kayit.robotDurumlariniAl()) {
                 int hucreX = baslangicX + robotDurumu.konumXAl() * hucreBoyutu;
                 int hucreY = baslangicY + robotDurumu.konumYAl() * hucreBoyutu;
@@ -719,38 +1498,38 @@ public class SimulasyonPenceresi extends JFrame {
                 int robotX = hucreX + kenarBoslugu;
                 int robotY = hucreY + kenarBoslugu;
 
-                if (robotDurumu.durumuAl() == RobotDurumu.TESLIM) {
-                    grafik2D.setColor(new Color(temelRenk.getRed(), temelRenk.getGreen(), temelRenk.getBlue(), 140));
-                } else if (robotDurumu.durumuAl() == RobotDurumu.ENERJISIZ) {
-                    grafik2D.setColor(new Color(148, 163, 184));
+                boolean takildi = robotTakildiMi(robotDurumu.numarayiAl());
+                if (robotDurumu.durumuAl() == RobotDurumu.ENERJISIZ || takildi) {
+                    grafik2D.setColor(rengiSoldur(temelRenk));
                 } else {
                     grafik2D.setColor(temelRenk);
                 }
-                grafik2D.fillRoundRect(robotX, robotY, cap, cap, 10, 10);
+                grafik2D.fillOval(robotX, robotY, cap, cap);
+
+                // Balon parlama efekti
+                grafik2D.setColor(new Color(255, 255, 255, 110));
+                grafik2D.fillOval(robotX + cap / 5, robotY + cap / 6, cap / 3, cap / 5);
 
                 grafik2D.setColor(Color.WHITE);
                 grafik2D.setStroke(new BasicStroke(2f));
-                grafik2D.drawRoundRect(robotX, robotY, cap, cap, 10, 10);
+                grafik2D.drawOval(robotX, robotY, cap, cap);
 
                 // Numara
-                grafik2D.setFont(new Font("SansSerif", Font.BOLD, Math.max(10, cellYaziBoyutu(hucreBoyutu))));
+                grafik2D.setColor(new Color(15, 23, 42));
+                grafik2D.setFont(new Font("SansSerif", Font.BOLD, Math.max(10, hucreBoyutu / 3)));
                 FontMetrics yaziOlcusu = grafik2D.getFontMetrics();
                 String numaraMetni = String.valueOf(robotDurumu.numarayiAl());
                 grafik2D.drawString(numaraMetni, robotX + (cap - yaziOlcusu.stringWidth(numaraMetni)) / 2,
                         robotY + (cap + yaziOlcusu.getAscent()) / 2 - 2);
 
                 // Yön işareti
-                yonIsaretcisiCiz(grafik2D, robotDurumu.yonuAl(), robotX + cap / 2, robotY + cap / 2, cap / 2 + 3, temelRenk);
+                yonIsaretcisiCiz(grafik2D, robotDurumu.yonuAl(), robotX + cap / 2, robotY + cap / 2, cap / 2 + 3);
             }
 
             grafik2D.dispose();
         }
 
-        private int cellYaziBoyutu(int hucreBoyutu) {
-            return hucreBoyutu / 3;
-        }
-
-        private void yonIsaretcisiCiz(Graphics2D grafik2D, Yon yon, int merkezX, int merkezY, int yaricap, Color renk) {
+        private void yonIsaretcisiCiz(Graphics2D grafik2D, Yon yon, int merkezX, int merkezY, int yaricap) {
             int ucX = merkezX + yon.yatayDegisimiAl() * (yaricap + 5);
             int ucY = merkezY + yon.dikeyDegisimiAl() * (yaricap + 5);
             int dikX = -yon.dikeyDegisimiAl() * 4;
@@ -764,11 +1543,8 @@ public class SimulasyonPenceresi extends JFrame {
             ok.lineTo(tabanX - dikX, tabanY - dikY);
             ok.closePath();
 
-            grafik2D.setColor(renk.darker());
-            grafik2D.fill(ok);
             grafik2D.setColor(Color.WHITE);
-            grafik2D.setStroke(new BasicStroke(1f));
-            grafik2D.draw(ok);
+            grafik2D.fill(ok);
         }
     }
 }

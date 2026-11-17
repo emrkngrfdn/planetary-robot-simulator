@@ -32,4 +32,10 @@ public class IzgaraHarita {
     public Zemin zeminiAl(int konumX, int konumY) {
         return zeminIzgarasi[konumY][konumX];
     }
+
+    public void zeminiAyarla(int konumX, int konumY, Zemin yeniZemin) {
+        if (sinirlarIcindeMi(konumX, konumY) && yeniZemin != null) {
+            zeminIzgarasi[konumY][konumX] = yeniZemin;
+        }
+    }
 }

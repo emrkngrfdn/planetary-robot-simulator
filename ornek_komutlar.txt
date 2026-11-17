@@ -1,0 +1,10 @@
+# 18x11 örnek harita için komut listesi
+ILERI 5
+SAG
+ILERI 1
+SOL
+ILERI 6
+SAG
+ILERI 1
+SOL
+ILERI 10
