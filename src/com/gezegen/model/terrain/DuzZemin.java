@@ -1,23 +1,23 @@
 package com.gezegen.model.terrain;
 
-import com.gezegen.constants.SimulationConstants;
+import com.gezegen.constants.SimulasyonSabitleri;
 import com.gezegen.model.Robot;
-import com.gezegen.simulation.SimulationContext;
+import com.gezegen.simulation.SimulasyonBaglami;
 
-public class DuzZemin extends Terrain {
+public class DuzZemin extends Zemin {
 
     @Override
-    public char getSymbol() {
+    public char semboluAl() {
         return '.';
     }
 
     @Override
-    public String getName() {
+    public String adiniAl() {
         return "Düz zemin";
     }
 
     @Override
-    public boolean resolveEntry(Robot robot, SimulationContext context, int nx, int ny, int dx, int dy) {
-        return attemptStandardMove(robot, nx, ny, SimulationConstants.COST_FLAT);
+    public boolean girisiCozumle(Robot robot, SimulasyonBaglami baglam, int hedefX, int hedefY, int yatayYon, int dikeyYon) {
+        return standartGecisDene(robot, hedefX, hedefY, SimulasyonSabitleri.MALIYET_DUZ_ZEMIN);
     }
 }

@@ -1,27 +1,27 @@
 package com.gezegen.model.terrain;
 
 import com.gezegen.model.Robot;
-import com.gezegen.simulation.SimulationContext;
+import com.gezegen.simulation.SimulasyonBaglami;
 
-public class Engel extends Terrain {
+public class Engel extends Zemin {
 
     @Override
-    public char getSymbol() {
+    public char semboluAl() {
         return 'X';
     }
 
     @Override
-    public String getName() {
+    public String adiniAl() {
         return "Engel";
     }
 
     @Override
-    public boolean isBlocking() {
+    public boolean gecisiEngellerMi() {
         return true;
     }
 
     @Override
-    public boolean resolveEntry(Robot robot, SimulationContext context, int nx, int ny, int dx, int dy) {
+    public boolean girisiCozumle(Robot robot, SimulasyonBaglami baglam, int hedefX, int hedefY, int yatayYon, int dikeyYon) {
         return false;
     }
 }

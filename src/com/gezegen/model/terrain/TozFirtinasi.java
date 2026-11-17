@@ -1,33 +1,33 @@
 package com.gezegen.model.terrain;
 
-import com.gezegen.constants.SimulationConstants;
+import com.gezegen.constants.SimulasyonSabitleri;
 import com.gezegen.model.Robot;
-import com.gezegen.simulation.SimulationContext;
+import com.gezegen.simulation.SimulasyonBaglami;
 
-public class TozFirtinasi extends Terrain {
+public class TozFirtinasi extends Zemin {
 
     @Override
-    public char getSymbol() {
+    public char semboluAl() {
         return 'T';
     }
 
     @Override
-    public String getName() {
+    public String adiniAl() {
         return "Toz fırtınası";
     }
 
     @Override
-    public boolean resolveEntry(Robot robot, SimulationContext context, int nx, int ny, int dx, int dy) {
-        if (robot.getBody().canFly()) {
-            int cost = SimulationConstants.COST_DUST_FLYING;
-            if (!robot.canAfford(cost)) {
-                robot.markOutOfEnergy();
+    public boolean girisiCozumle(Robot robot, SimulasyonBaglami baglam, int hedefX, int hedefY, int yatayYon, int dikeyYon) {
+        if (robot.govdeyiAl().ucabilirMi()) {
+            int maliyet = SimulasyonSabitleri.MALIYET_TOZ_UCABILEN;
+            if (!robot.enerjiYeterliMi(maliyet)) {
+                robot.enerjisizOlarakIsaretle();
                 return false;
             }
-            robot.consumeEnergy(cost);
+            robot.enerjiHarca(maliyet);
             // Havalı robot savrulur, yerinde kalır ve komutun kalan adımları iptal olur.
             return false;
         }
-        return attemptStandardMove(robot, nx, ny, SimulationConstants.COST_DUST_DEFAULT);
+        return standartGecisDene(robot, hedefX, hedefY, SimulasyonSabitleri.MALIYET_TOZ_VARSAYILAN);
     }
 }

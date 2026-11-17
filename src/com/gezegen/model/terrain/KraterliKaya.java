@@ -1,52 +1,52 @@
 package com.gezegen.model.terrain;
 
-import com.gezegen.constants.SimulationConstants;
+import com.gezegen.constants.SimulasyonSabitleri;
 import com.gezegen.model.Robot;
-import com.gezegen.simulation.SimulationContext;
+import com.gezegen.simulation.SimulasyonBaglami;
 
-public class KraterliKaya extends Terrain {
+public class KraterliKaya extends Zemin {
 
     @Override
-    public char getSymbol() {
+    public char semboluAl() {
         return 'K';
     }
 
     @Override
-    public String getName() {
+    public String adiniAl() {
         return "Kraterli kaya";
     }
 
     @Override
-    public boolean isLandingBlocked() {
+    public boolean inisiEngellerMi() {
         return true;
     }
 
     @Override
-    public boolean resolveEntry(Robot robot, SimulationContext context, int nx, int ny, int dx, int dy) {
-        if (robot.getBody().canFly()) {
-            return attemptStandardMove(robot, nx, ny, SimulationConstants.COST_ROCK_FLYING);
+    public boolean girisiCozumle(Robot robot, SimulasyonBaglami baglam, int hedefX, int hedefY, int yatayYon, int dikeyYon) {
+        if (robot.govdeyiAl().ucabilirMi()) {
+            return standartGecisDene(robot, hedefX, hedefY, SimulasyonSabitleri.MALIYET_KAYA_UCABILEN);
         }
-        if (robot.getBody().canJump()) {
-            int landX = nx + dx;
-            int landY = ny + dy;
-            if (!context.isInBounds(landX, landY)
-                    || context.isOccupied(landX, landY)
-                    || context.getTerrain(landX, landY).isLandingBlocked()) {
+        if (robot.govdeyiAl().atlayabilirMi()) {
+            int inisX = hedefX + yatayYon;
+            int inisY = hedefY + dikeyYon;
+            if (!baglam.sinirlarIcindeMi(inisX, inisY)
+                    || baglam.hucreDoluMu(inisX, inisY)
+                    || baglam.zeminiAl(inisX, inisY).inisiEngellerMi()) {
                 return false;
             }
-            int cost = SimulationConstants.COST_ROCK_JUMPING;
-            if (!robot.canAfford(cost)) {
-                robot.markOutOfEnergy();
+            int maliyet = SimulasyonSabitleri.MALIYET_KAYA_ATLAYABILEN;
+            if (!robot.enerjiYeterliMi(maliyet)) {
+                robot.enerjisizOlarakIsaretle();
                 return false;
             }
-            robot.consumeEnergy(cost);
-            robot.moveTo(landX, landY);
-            if (context.getTerrain(landX, landY).isDeliveryPoint()) {
-                robot.markDelivered();
+            robot.enerjiHarca(maliyet);
+            robot.konumaGit(inisX, inisY);
+            if (baglam.zeminiAl(inisX, inisY).teslimNoktasiMi()) {
+                robot.teslimEdildiOlarakIsaretle();
                 return false;
             }
             return true;
         }
-        return attemptStandardMove(robot, nx, ny, SimulationConstants.COST_ROCK_DEFAULT);
+        return standartGecisDene(robot, hedefX, hedefY, SimulasyonSabitleri.MALIYET_KAYA_VARSAYILAN);
     }
 }

@@ -1,11 +1,11 @@
 package com.gezegen;
 
-import com.gezegen.exception.InvalidInputException;
-import com.gezegen.io.CommandParser;
-import com.gezegen.io.MapParser;
-import com.gezegen.model.command.Command;
-import com.gezegen.simulation.Simulator;
-import com.gezegen.ui.SimulationFrame;
+import com.gezegen.exception.GecersizGirdiIstisnasi;
+import com.gezegen.io.HaritaOkuyucu;
+import com.gezegen.io.KomutOkuyucu;
+import com.gezegen.model.command.Komut;
+import com.gezegen.simulation.SimulasyonYoneticisi;
+import com.gezegen.ui.SimulasyonPenceresi;
 
 import javax.swing.SwingUtilities;
 import java.io.File;
@@ -19,23 +19,23 @@ import java.util.List;
  */
 public class Main {
 
-    public static void main(String[] args) {
-        boolean guiMode = false;
-        String mapPath;
-        String commandPath;
+    public static void main(String[] argumanlar) {
+        boolean arayuzModu = false;
+        String haritaDosyaYolu;
+        String komutDosyaYolu;
 
-        if (args.length == 2) {
-            mapPath = args[0];
-            commandPath = args[1];
-        } else if (args.length == 3 && "--gui".equals(args[0])) {
-            guiMode = true;
-            mapPath = args[1];
-            commandPath = args[2];
-        } else if (args.length == 0) {
-            guiMode = true;
-            mapPath = "harita.txt";
-            commandPath = "komutlar.txt";
-            if (!new File(mapPath).exists() || !new File(commandPath).exists()) {
+        if (argumanlar.length == 2) {
+            haritaDosyaYolu = argumanlar[0];
+            komutDosyaYolu = argumanlar[1];
+        } else if (argumanlar.length == 3 && "--gui".equals(argumanlar[0])) {
+            arayuzModu = true;
+            haritaDosyaYolu = argumanlar[1];
+            komutDosyaYolu = argumanlar[2];
+        } else if (argumanlar.length == 0) {
+            arayuzModu = true;
+            haritaDosyaYolu = "harita.txt";
+            komutDosyaYolu = "komutlar.txt";
+            if (!new File(haritaDosyaYolu).exists() || !new File(komutDosyaYolu).exists()) {
                 System.err.println("Kullanım: java com.gezegen.Main <harita.txt> <komutlar.txt>");
                 System.err.println("Arayüz için: java com.gezegen.Main --gui <harita.txt> <komutlar.txt>");
                 System.exit(1);
@@ -49,25 +49,26 @@ public class Main {
         }
 
         try {
-            MapParser.ParsedMap parsedMap = new MapParser().parse(mapPath);
-            List<Command> commands = new CommandParser().parse(commandPath);
+            HaritaOkuyucu.AyristirilmisHarita ayristirilmisHarita = new HaritaOkuyucu().ayristir(haritaDosyaYolu);
+            List<Komut> komutlar = new KomutOkuyucu().ayristir(komutDosyaYolu);
 
-            Simulator simulator = new Simulator(parsedMap.getMap(), parsedMap.getRobots(), commands);
-            simulator.run();
+            SimulasyonYoneticisi simulasyon = new SimulasyonYoneticisi(
+                    ayristirilmisHarita.haritayiAl(), ayristirilmisHarita.robotlariAl(), komutlar);
+            simulasyon.calistir();
 
-            if (guiMode) {
+            System.out.println(simulasyon.ciktiyiBicimlendir());
+
+            if (arayuzModu) {
                 SwingUtilities.invokeLater(() -> {
-                    SimulationFrame frame = new SimulationFrame(simulator);
-                    frame.setVisible(true);
+                    SimulasyonPenceresi pencere = new SimulasyonPenceresi(simulasyon);
+                    pencere.setVisible(true);
                 });
-            } else {
-                System.out.println(simulator.formatOutput());
             }
-        } catch (InvalidInputException e) {
-            System.err.println(e.getMessage());
+        } catch (GecersizGirdiIstisnasi hata) {
+            System.err.println(hata.getMessage());
             System.exit(1);
-        } catch (IOException e) {
-            System.err.println("Dosya okuma hatası: " + e.getMessage());
+        } catch (IOException hata) {
+            System.err.println("Dosya okuma hatası: " + hata.getMessage());
             System.exit(1);
         }
     }

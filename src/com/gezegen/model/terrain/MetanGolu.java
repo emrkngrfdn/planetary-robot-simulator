@@ -1,30 +1,30 @@
 package com.gezegen.model.terrain;
 
-import com.gezegen.constants.SimulationConstants;
+import com.gezegen.constants.SimulasyonSabitleri;
 import com.gezegen.model.Robot;
-import com.gezegen.simulation.SimulationContext;
+import com.gezegen.simulation.SimulasyonBaglami;
 
-public class MetanGolu extends Terrain {
+public class MetanGolu extends Zemin {
 
     @Override
-    public char getSymbol() {
+    public char semboluAl() {
         return '~';
     }
 
     @Override
-    public String getName() {
+    public String adiniAl() {
         return "Metan gölü";
     }
 
     @Override
-    public boolean isLandingBlocked() {
+    public boolean inisiEngellerMi() {
         return true;
     }
 
     @Override
-    public boolean resolveEntry(Robot robot, SimulationContext context, int nx, int ny, int dx, int dy) {
-        if (robot.getBody().canFly() || robot.getBody().canSwim()) {
-            return attemptStandardMove(robot, nx, ny, SimulationConstants.COST_LAKE_PASSABLE);
+    public boolean girisiCozumle(Robot robot, SimulasyonBaglami baglam, int hedefX, int hedefY, int yatayYon, int dikeyYon) {
+        if (robot.govdeyiAl().ucabilirMi() || robot.govdeyiAl().yuzebilirMi()) {
+            return standartGecisDene(robot, hedefX, hedefY, SimulasyonSabitleri.MALIYET_GOL_GECEBILEN);
         }
         return false;
     }

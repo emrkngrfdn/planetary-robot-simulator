@@ -1,55 +1,55 @@
 package com.gezegen.model.terrain;
 
-import com.gezegen.constants.SimulationConstants;
+import com.gezegen.constants.SimulasyonSabitleri;
 import com.gezegen.model.Robot;
-import com.gezegen.simulation.SimulationContext;
+import com.gezegen.simulation.SimulasyonBaglami;
 
-public class BuzKabugu extends Terrain {
+public class BuzKabugu extends Zemin {
 
     @Override
-    public char getSymbol() {
+    public char semboluAl() {
         return 'I';
     }
 
     @Override
-    public String getName() {
+    public String adiniAl() {
         return "Buz kabuğu";
     }
 
     @Override
-    public boolean isSlideSurface() {
+    public boolean kayganZeminMi() {
         return true;
     }
 
     @Override
-    public boolean resolveEntry(Robot robot, SimulationContext context, int nx, int ny, int dx, int dy) {
-        if (robot.getBody().canFly()) {
-            return attemptStandardMove(robot, nx, ny, SimulationConstants.COST_ICE_FLYING);
+    public boolean girisiCozumle(Robot robot, SimulasyonBaglami baglam, int hedefX, int hedefY, int yatayYon, int dikeyYon) {
+        if (robot.govdeyiAl().ucabilirMi()) {
+            return standartGecisDene(robot, hedefX, hedefY, SimulasyonSabitleri.MALIYET_BUZ_UCABILEN);
         }
-        if (robot.getBody().canSlide()) {
-            int cost = SimulationConstants.COST_ICE_SLIDING;
-            if (!robot.canAfford(cost)) {
-                robot.markOutOfEnergy();
+        if (robot.govdeyiAl().kayabilirMi()) {
+            int maliyet = SimulasyonSabitleri.MALIYET_BUZ_KAYABILEN;
+            if (!robot.enerjiYeterliMi(maliyet)) {
+                robot.enerjisizOlarakIsaretle();
                 return false;
             }
-            robot.consumeEnergy(cost);
+            robot.enerjiHarca(maliyet);
 
-            int currentX = nx;
-            int currentY = ny;
+            int gecerliX = hedefX;
+            int gecerliY = hedefY;
             while (true) {
-                int nextX = currentX + dx;
-                int nextY = currentY + dy;
-                if (!context.isInBounds(nextX, nextY)
-                        || context.isOccupied(nextX, nextY)
-                        || !context.getTerrain(nextX, nextY).isSlideSurface()) {
+                int sonrakiX = gecerliX + yatayYon;
+                int sonrakiY = gecerliY + dikeyYon;
+                if (!baglam.sinirlarIcindeMi(sonrakiX, sonrakiY)
+                        || baglam.hucreDoluMu(sonrakiX, sonrakiY)
+                        || !baglam.zeminiAl(sonrakiX, sonrakiY).kayganZeminMi()) {
                     break;
                 }
-                currentX = nextX;
-                currentY = nextY;
+                gecerliX = sonrakiX;
+                gecerliY = sonrakiY;
             }
-            robot.moveTo(currentX, currentY);
+            robot.konumaGit(gecerliX, gecerliY);
             return true;
         }
-        return attemptStandardMove(robot, nx, ny, SimulationConstants.COST_ICE_DEFAULT);
+        return standartGecisDene(robot, hedefX, hedefY, SimulasyonSabitleri.MALIYET_BUZ_VARSAYILAN);
     }
 }

@@ -1,6 +1,6 @@
 package com.gezegen.model;
 
-import com.gezegen.model.body.Body;
+import com.gezegen.model.body.Govde;
 
 /**
  * Haritada paket taşıyan kargo robotunu temsil eder.
@@ -8,106 +8,106 @@ import com.gezegen.model.body.Body;
  */
 public class Robot {
 
-    private final int id;
-    private final Body body;
-    private int x;
-    private int y;
-    private Direction direction;
-    private int energy;
-    private RobotStatus status;
+    private final int numara;
+    private final Govde govde;
+    private int konumX;
+    private int konumY;
+    private Yon yon;
+    private int enerji;
+    private RobotDurumu durum;
 
-    public Robot(int id, Body body, int startX, int startY, int initialEnergy) {
-        this.id = id;
-        this.body = body;
-        this.x = startX;
-        this.y = startY;
-        this.direction = Direction.E;
-        this.energy = initialEnergy;
-        this.status = RobotStatus.AKTIF;
+    public Robot(int numara, Govde govde, int baslangicX, int baslangicY, int baslangicEnerjisi) {
+        this.numara = numara;
+        this.govde = govde;
+        this.konumX = baslangicX;
+        this.konumY = baslangicY;
+        this.yon = Yon.E;
+        this.enerji = baslangicEnerjisi;
+        this.durum = RobotDurumu.AKTIF;
     }
 
-    public int getId() {
-        return id;
+    public int numarayiAl() {
+        return numara;
     }
 
-    public Body getBody() {
-        return body;
+    public Govde govdeyiAl() {
+        return govde;
     }
 
-    public int getX() {
-        return x;
+    public int konumXAl() {
+        return konumX;
     }
 
-    public int getY() {
-        return y;
+    public int konumYAl() {
+        return konumY;
     }
 
-    public Direction getDirection() {
-        return direction;
+    public Yon yonuAl() {
+        return yon;
     }
 
-    public int getEnergy() {
-        return energy;
+    public int enerjiyiAl() {
+        return enerji;
     }
 
-    public RobotStatus getStatus() {
-        return status;
+    public RobotDurumu durumuAl() {
+        return durum;
     }
 
-    public boolean isActive() {
-        return status == RobotStatus.AKTIF;
+    public boolean aktifMi() {
+        return durum == RobotDurumu.AKTIF;
     }
 
-    public boolean isOnMap() {
-        return status != RobotStatus.TESLIM;
+    public boolean haritadaMi() {
+        return durum != RobotDurumu.TESLIM;
     }
 
-    public void moveTo(int newX, int newY) {
-        this.x = newX;
-        this.y = newY;
+    public void konumaGit(int yeniX, int yeniY) {
+        this.konumX = yeniX;
+        this.konumY = yeniY;
     }
 
-    public void turnRight() {
-        if (isActive()) {
-            this.direction = this.direction.turnRight();
+    public void sagaDon() {
+        if (aktifMi()) {
+            this.yon = this.yon.sagaDon();
         }
     }
 
-    public void turnLeft() {
-        if (isActive()) {
-            this.direction = this.direction.turnLeft();
+    public void solaDon() {
+        if (aktifMi()) {
+            this.yon = this.yon.solaDon();
         }
     }
 
-    public boolean canAfford(int cost) {
-        return this.energy >= cost;
+    public boolean enerjiYeterliMi(int maliyet) {
+        return this.enerji >= maliyet;
     }
 
-    public void consumeEnergy(int cost) {
-        if (cost < 0 || cost > this.energy) {
+    public void enerjiHarca(int maliyet) {
+        if (maliyet < 0 || maliyet > this.enerji) {
             throw new IllegalStateException("Yetersiz veya geçersiz enerji harcaması.");
         }
-        this.energy -= cost;
+        this.enerji -= maliyet;
     }
 
-    public void markDelivered() {
-        this.status = RobotStatus.TESLIM;
+    public void teslimEdildiOlarakIsaretle() {
+        this.durum = RobotDurumu.TESLIM;
     }
 
-    public void markOutOfEnergy() {
-        this.status = RobotStatus.ENERJISIZ;
+    public void enerjisizOlarakIsaretle() {
+        this.durum = RobotDurumu.ENERJISIZ;
     }
 
-    public String formatOutputLine() {
+    public String ciktiSatiriOlustur() {
         return String.format(
                 "ROBOT %d %s KONUM %d %d YON %s ENERJI %d DURUM %s",
-                id,
-                body.getTypeName(),
-                x,
-                y,
-                direction.name(),
-                energy,
-                status.name()
+                numara,
+                govde.turAdiniAl(),
+                konumX,
+                konumY,
+                yon.name(),
+                enerji,
+                durum.name()
         );
     }
 }
