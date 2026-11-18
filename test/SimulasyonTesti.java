@@ -114,8 +114,53 @@ public class SimulasyonTesti {
         gecersizKomutHatasiniDogrula(geciciDizin, "hatali_komut1.txt", "ILERI 0\n");
         gecersizKomutHatasiniDogrula(geciciDizin, "hatali_komut2.txt", "BILINMEYEN\n");
         gecersizKomutHatasiniDogrula(geciciDizin, "hatali_komut3.txt", "SAG 1\n");
+        gecersizKomutHatasiniDogrula(geciciDizin, "hatali_komut4.txt", "ILERI 100\n");
         gecersizHaritaHatasiniDogrula(geciciDizin, "hatali_harita1.txt", "BOYUT 3 1\nENERJI 5\nROBOT 1 PALETLI\nHARITA\n1?.\n");
         gecersizHaritaHatasiniDogrula(geciciDizin, "hatali_harita2.txt", "BOYUT 3 1\nENERJI 5\nROBOT 1 PALETLI\nHARITA\n11.\n");
+        gecersizHaritaHatasiniDogrula(geciciDizin, "hatali_harita3.txt", "BOYUT 3 1\nENERJI -5\nROBOT 1 PALETLI\nHARITA\n1..\n");
+
+        // Test 7: ENERJISIZ robot haritada kalıp arkadaki robotu engellemeli + Sıçrayan kayadan H'ye atlamalı
+        String ekSinirHarita = String.join("\n",
+                "BOYUT 5 2",
+                "ENERJI 3",
+                "ROBOT 1 PALETLI",
+                "ROBOT 2 PALETLI",
+                "ROBOT 3 SICRAYAN",
+                "HARITA",
+                "21..H",
+                "3.KH."
+        );
+        Path ekSinirHaritaYolu = geciciDizin.resolve("ek_sinir_harita.txt");
+        Files.writeString(ekSinirHaritaYolu, ekSinirHarita, StandardCharsets.UTF_8);
+        String beklenenEkSinir = String.join(System.lineSeparator(),
+                "ROBOT 1 PALETLI KONUM 3 0 YON E ENERJI 1 DURUM AKTIF",
+                "ROBOT 2 PALETLI KONUM 2 0 YON E ENERJI 1 DURUM AKTIF",
+                "ROBOT 3 SICRAYAN KONUM 3 1 YON E ENERJI 0 DURUM TESLIM",
+                "TESLIM 1",
+                "KALAN_ENERJI 2"
+        );
+        ciktiyiDogrula("Ek sınırlar (Çarpışma durdurma + Sıçrayan kayadan H'ye iniş)",
+                ekSinirHaritaYolu, komutDosyasiYaz(geciciDizin, "komut6.txt", "ILERI 2\n"), beklenenEkSinir);
+
+        // Test 8: ENERJISIZ kalan robot haritadan kalkmaz, sonraki komutları yürütmez
+        String enerjisizHarita = String.join("\n",
+                "BOYUT 5 1",
+                "ENERJI 1",
+                "ROBOT 1 PALETLI",
+                "ROBOT 2 PALETLI",
+                "HARITA",
+                "21..H"
+        );
+        Path enerjisizHaritaYolu = geciciDizin.resolve("enerjisiz_harita.txt");
+        Files.writeString(enerjisizHaritaYolu, enerjisizHarita, StandardCharsets.UTF_8);
+        String beklenenEnerjisiz = String.join(System.lineSeparator(),
+                "ROBOT 1 PALETLI KONUM 2 0 YON E ENERJI 0 DURUM ENERJISIZ",
+                "ROBOT 2 PALETLI KONUM 1 0 YON S ENERJI 0 DURUM AKTIF",
+                "TESLIM 0",
+                "KALAN_ENERJI 0"
+        );
+        ciktiyiDogrula("Enerjisiz kalma + Haritada kalarak engelleme",
+                enerjisizHaritaYolu, komutDosyasiYaz(geciciDizin, "komut7.txt", "ILERI 3\nSAG\nILERI 1\n"), beklenenEnerjisiz);
 
         System.out.println(String.format("Sonuç: %d başarılı, %d başarısız.", basariliSayisi, basarisizSayisi));
         if (basarisizSayisi > 0) {

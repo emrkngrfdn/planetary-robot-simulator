@@ -293,6 +293,10 @@ public class SimulasyonPenceresi extends JFrame {
         merkezKart.setLayout(new BorderLayout(0, 8));
         merkezKart.setBorder(new EmptyBorder(14, 16, 14, 16));
 
+        JPanel haritaUstBolum = new JPanel();
+        haritaUstBolum.setLayout(new BoxLayout(haritaUstBolum, BoxLayout.Y_AXIS));
+        haritaUstBolum.setOpaque(false);
+
         JPanel haritaUstSatir = new JPanel(new BorderLayout(8, 0));
         haritaUstSatir.setOpaque(false);
 
@@ -300,7 +304,7 @@ public class SimulasyonPenceresi extends JFrame {
         haritaBasligi.setFont(new Font("SansSerif", Font.BOLD, 15));
         haritaBasligi.setForeground(ANA_METIN_RENGI);
 
-        JPanel zeminAracCubugu = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 0));
+        JPanel zeminAracCubugu = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         zeminAracCubugu.setOpaque(false);
 
         zeminFircasiSecici = new JComboBox<>();
@@ -314,17 +318,24 @@ public class SimulasyonPenceresi extends JFrame {
         zeminAracCubugu.add(zeminFircasiSecici);
         zeminAracCubugu.add(yeniZeminButonu);
 
+        haritaUstSatir.add(haritaBasligi, BorderLayout.WEST);
+        haritaUstSatir.add(zeminAracCubugu, BorderLayout.EAST);
+
         olayAciklamaEtiketi = new JLabel(" ");
         olayAciklamaEtiketi.setFont(new Font("SansSerif", Font.BOLD, 12));
         olayAciklamaEtiketi.setForeground(VURGU_TURKUAZ);
 
-        haritaUstSatir.add(haritaBasligi, BorderLayout.WEST);
-        haritaUstSatir.add(zeminAracCubugu, BorderLayout.CENTER);
-        haritaUstSatir.add(olayAciklamaEtiketi, BorderLayout.EAST);
+        JPanel olaySatiri = new JPanel(new BorderLayout());
+        olaySatiri.setOpaque(false);
+        olaySatiri.add(olayAciklamaEtiketi, BorderLayout.WEST);
+
+        haritaUstBolum.add(haritaUstSatir);
+        haritaUstBolum.add(Box.createVerticalStrut(4));
+        haritaUstBolum.add(olaySatiri);
 
         haritaPaneli = new HaritaPaneli();
 
-        merkezKart.add(haritaUstSatir, BorderLayout.NORTH);
+        merkezKart.add(haritaUstBolum, BorderLayout.NORTH);
         merkezKart.add(haritaPaneli, BorderLayout.CENTER);
         return merkezKart;
     }
