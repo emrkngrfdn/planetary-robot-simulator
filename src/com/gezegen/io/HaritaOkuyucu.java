@@ -65,9 +65,11 @@ public class HaritaOkuyucu {
                 }
 
                 if (!haritaOkunuyor) {
+                    // HARITA satırına kadar olan başlık bilgilerini (BOYUT, ENERJI, ROBOT) ayrıştır
                     String[] parcalar = temizSatir.split("\\s+");
                     switch (parcalar[0]) {
                         case "BOYUT":
+                            // Harita genişlik ve yüksekliğini (g y) ayrıştırır
                             if (genislik != null) {
                                 throw new GecersizGirdiIstisnasi(dosyaYolu, satirNumarasi, "BOYUT satırı birden fazla kez tanımlanamaz.");
                             }
@@ -79,6 +81,7 @@ public class HaritaOkuyucu {
                             break;
 
                         case "ENERJI":
+                            // Tüm robotların başlangıç enerjisini ayrıştırır
                             if (baslangicEnerjisi != null) {
                                 throw new GecersizGirdiIstisnasi(dosyaYolu, satirNumarasi, "ENERJI satırı birden fazla kez tanımlanamaz.");
                             }
@@ -89,6 +92,7 @@ public class HaritaOkuyucu {
                             break;
 
                         case "ROBOT":
+                            // Robot numarasını (1-9) ve gövde türünü (PALETLI, HAVALI vb.) ayrıştırır
                             if (parcalar.length != 3) {
                                 throw new GecersizGirdiIstisnasi(dosyaYolu, satirNumarasi, "ROBOT satırı 'ROBOT n GOVDE' biçiminde olmalıdır.");
                             }
@@ -111,6 +115,7 @@ public class HaritaOkuyucu {
                             break;
 
                         case "HARITA":
+                            // HARITA bölümüne geçmeden önce BOYUT, ENERJI ve ROBOT tanımlarının tamamlandığını doğrular
                             if (parcalar.length != 1) {
                                 throw new GecersizGirdiIstisnasi(dosyaYolu, satirNumarasi, "HARITA satırı parametre almamalıdır.");
                             }
@@ -132,6 +137,7 @@ public class HaritaOkuyucu {
                                     "Geçersiz başlık satırı: " + parcalar[0]);
                     }
                 } else {
+                    // HARITA altındaki zemin ızgarası satırlarını ve robot başlangıç hücrelerini ayrıştır
                     if (haritaSatirIndeksi >= yukseklik) {
                         throw new GecersizGirdiIstisnasi(dosyaYolu, satirNumarasi,
                                 "Harita satır sayısı belirtilen yükseklikten (" + yukseklik + ") fazla.");
@@ -144,6 +150,7 @@ public class HaritaOkuyucu {
                     for (int sutun = 0; sutun < genislik; sutun++) {
                         char karakter = temizSatir.charAt(sutun);
                         if (karakter >= '1' && karakter <= '9') {
+                            // 1-9 rakamları ilgili robotun başlangıç hücresini gösterir; zemini düz (.) kabul edilir
                             int robotNumarasi = karakter - '0';
                             if (!tanimliGovdeler.containsKey(robotNumarasi)) {
                                 throw new GecersizGirdiIstisnasi(dosyaYolu, satirNumarasi,
@@ -156,6 +163,7 @@ public class HaritaOkuyucu {
                             baslangicKonumlari.put(robotNumarasi, new int[]{sutun, haritaSatirIndeksi});
                             zeminIzgarasi[haritaSatirIndeksi][sutun] = ZeminFabrikasi.semboldenAl('.');
                         } else {
+                            // Zemin karakterini fabrikadan karşılık gelen Zemin nesnesine dönüştür
                             Zemin zemin = ZeminFabrikasi.semboldenAl(karakter);
                             if (zemin == null) {
                                 throw new GecersizGirdiIstisnasi(dosyaYolu, satirNumarasi,
@@ -168,6 +176,7 @@ public class HaritaOkuyucu {
                 }
             }
 
+            // Dosya sonu bütünlük kontrolleri (HARITA var mı, satır sayısı tam mı, tüm robotlar haritada mı)
             if (!haritaOkunuyor) {
                 throw new GecersizGirdiIstisnasi(dosyaYolu, satirNumarasi, "HARITA bölümü bulunamadı.");
             }
@@ -194,6 +203,9 @@ public class HaritaOkuyucu {
         return new AyristirilmisHarita(new IzgaraHarita(genislik, yukseklik, zeminIzgarasi), robotListesi);
     }
 
+    /**
+     * Metin değerini tam sayıya çevirir; geçersizse satır numarasıyla istisna fırlatır.
+     */
     private int tamSayiAyristir(String deger, String dosyaYolu, int satirNumarasi, String alanAdi) throws GecersizGirdiIstisnasi {
         try {
             return Integer.parseInt(deger);
@@ -202,6 +214,9 @@ public class HaritaOkuyucu {
         }
     }
 
+    /**
+     * Harita genişlik ve yüksekliği gibi 0'dan büyük olması gereken tam sayıları ayrıştırır.
+     */
     private int pozitifTamSayiAyristir(String deger, String dosyaYolu, int satirNumarasi, String alanAdi) throws GecersizGirdiIstisnasi {
         int ayristirilan = tamSayiAyristir(deger, dosyaYolu, satirNumarasi, alanAdi);
         if (ayristirilan <= 0) {
@@ -210,6 +225,9 @@ public class HaritaOkuyucu {
         return ayristirilan;
     }
 
+    /**
+     * Başlangıç enerjisi gibi negatif olamayacak tam sayıları ayrıştırır.
+     */
     private int negatifOlmayanTamSayiAyristir(String deger, String dosyaYolu, int satirNumarasi, String alanAdi) throws GecersizGirdiIstisnasi {
         int ayristirilan = tamSayiAyristir(deger, dosyaYolu, satirNumarasi, alanAdi);
         if (ayristirilan < 0) {
