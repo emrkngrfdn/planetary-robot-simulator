@@ -245,13 +245,13 @@ public class HaritaCizimPaneli extends JPanel {
                 g2.drawLine(mx - kol + 2, my - kol + 2, mx + kol - 2, my + kol - 2);
                 g2.drawLine(mx + kol - 2, my - kol + 2, mx - kol + 2, my + kol - 2);
                 break;
-            case 'L':
-                g2.setColor(new Color(185, 28, 28));
+            case 'C': // Çamur deryası: koyu toprak kahve + çamur kabarcıkları
+                g2.setColor(new Color(113, 63, 18));
                 g2.fillRoundRect(x, y, g, yk, yuvarlak, yuvarlak);
-                g2.setColor(new Color(249, 115, 22));
+                g2.setColor(new Color(161, 98, 7));
                 g2.fillOval(x + g / 5, y + yk / 3, g / 3, yk / 3);
                 g2.fillOval(x + (3 * g) / 5, y + yk / 5, g / 4, yk / 4);
-                g2.setColor(new Color(253, 224, 71));
+                g2.setColor(new Color(217, 119, 6, 190));
                 g2.fillOval(x + g / 4, y + yk / 2, Math.max(3, g / 7), Math.max(3, g / 7));
                 g2.fillOval(x + (2 * g) / 3, y + (3 * yk) / 5, Math.max(3, g / 8), Math.max(3, g / 8));
                 break;

@@ -61,28 +61,28 @@ public class SimulasyonTesti {
         esitligiDogrula("PDF Test 3 Teslim", 4, test3Simulasyonu.teslimEdilenSayisiniAl());
         esitligiDogrula("PDF Test 3 Kalan Enerji", 26, test3Simulasyonu.toplamKalanEnerjiyiAl());
 
-        // Test 4: Özel gövde YUZEN & özel zemin Lav (L) + yorumlar ve boş satırlar
+        // Test 4: Özel gövde AMFIBI & özel zemin Çamur Deryası (C) + yorumlar ve boş satırlar
         String ozelHaritaMetni = String.join("\n",
                 "# Yorum satiri",
                 "",
                 "BOYUT 6 3",
                 "ENERJI 10",
-                "ROBOT 1 YUZEN",
+                "ROBOT 1 AMFIBI",
                 "ROBOT 2 HAVALI",
                 "ROBOT 3 PALETLI",
                 "HARITA",
                 "1~~~.H",
-                "2L...H",
-                "3L...H"
+                "2C...H",
+                "3C...H"
         );
         Path ozelHaritaYolu = geciciDizin.resolve("ozel_harita.txt");
         Files.writeString(ozelHaritaYolu, ozelHaritaMetni, StandardCharsets.UTF_8);
         SimulasyonYoneticisi ozelSimulasyon = simulasyonuCalistir(ozelHaritaYolu,
                 komutDosyasiYaz(geciciDizin, "komut4.txt", "# basla\nILERI 5 # tam yol\n"));
         esitligiDogrula("Özel Teslim", 3, ozelSimulasyon.teslimEdilenSayisiniAl());
-        // R1 YUZEN: 3x~ (3) + 1x. (1) + 1xH (1) = 5 harcandı -> 5 kaldı
-        // R2 HAVALI: 1xL (1) + 3x. (3) + 1xH (1) = 5 harcandı -> 5 kaldı
-        // R3 PALETLI: 1xL (3) + 3x. (3) + 1xH (1) = 7 harcandı -> 3 kaldı
+        // R1 AMFIBI: 3x~ (3) + 1x. (1) + 1xH (1) = 5 harcandı -> 5 kaldı
+        // R2 HAVALI: 1xC (1) + 3x. (3) + 1xH (1) = 5 harcandı -> 5 kaldı
+        // R3 PALETLI: 1xC (3) + 3x. (3) + 1xH (1) = 7 harcandı -> 3 kaldı
         esitligiDogrula("Özel Kalan Enerji", 13, ozelSimulasyon.toplamKalanEnerjiyiAl());
 
         // Test 5: Toz fırtınası (HAVALI savrulur), Sıçrayan atlar, Enerjisiz kalma

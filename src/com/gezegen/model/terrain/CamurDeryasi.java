@@ -5,18 +5,18 @@ import com.gezegen.model.Robot;
 import com.gezegen.simulation.SimulasyonBaglami;
 
 /**
- * Özel zemin: Lav akıntısı. Havalı robotlar 1 enerjiyle üzerinden uçabilir; diğer gövdeler 3 enerji öder.
+ * Özel zemin: Çamur deryası. Uçabilen veya yüzebilen robotlar 1 enerjiyle geçer; diğer gövdeler 3 enerji öder.
  */
-public class LavAkintisi extends Zemin {
+public class CamurDeryasi extends Zemin {
 
     @Override
     public char semboluAl() {
-        return 'L';
+        return 'C';
     }
 
     @Override
     public String adiniAl() {
-        return "Lav akıntısı";
+        return "Çamur deryası";
     }
 
     @Override
@@ -30,9 +30,9 @@ public class LavAkintisi extends Zemin {
         if (ozelMaliyet != null) {
             return ozelMaliyet >= 0 && standartGecisDene(robot, hedefX, hedefY, ozelMaliyet);
         }
-        if (robot.govdeyiAl().ucabilirMi()) {
-            return standartGecisDene(robot, hedefX, hedefY, SimulasyonSabitleri.MALIYET_LAV_UCABILEN);
+        if (robot.govdeyiAl().ucabilirMi() || robot.govdeyiAl().yuzebilirMi()) {
+            return standartGecisDene(robot, hedefX, hedefY, SimulasyonSabitleri.MALIYET_CAMUR_AVANTAJLI);
         }
-        return standartGecisDene(robot, hedefX, hedefY, SimulasyonSabitleri.MALIYET_LAV_VARSAYILAN);
+        return standartGecisDene(robot, hedefX, hedefY, SimulasyonSabitleri.MALIYET_CAMUR_VARSAYILAN);
     }
 }

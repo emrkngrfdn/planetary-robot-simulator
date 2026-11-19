@@ -134,7 +134,7 @@ public class SimulasyonPenceresi extends JFrame {
         rehberOgesiEkle('K', "Kaya (3 • Sıçrayan atlar)");
         rehberOgesiEkle('~', "Metan Gölü (Havalı/Yüzen 1)");
         rehberOgesiEkle('I', "Buz (2 • Kızaklı kayar)");
-        rehberOgesiEkle('L', "Lav (3 • Havalı 1)");
+        rehberOgesiEkle('C', "Çamur (3 • Havalı/Amfibi 1)");
         rehberOgesiEkle('X', "Engel");
         rehberOgesiEkle('H', "Teslim (1)");
 

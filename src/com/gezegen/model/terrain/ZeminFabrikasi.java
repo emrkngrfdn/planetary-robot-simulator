@@ -1,5 +1,8 @@
 package com.gezegen.model.terrain;
 
+import com.gezegen.model.Robot;
+import com.gezegen.simulation.SimulasyonBaglami;
+
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -20,7 +23,7 @@ public final class ZeminFabrikasi {
         kaydet(new BuzKabugu());
         kaydet(new Engel());
         kaydet(new TeslimRampasi());
-        kaydet(new LavAkintisi());
+        kaydet(new CamurDeryasi());
     }
 
     private ZeminFabrikasi() {
@@ -28,6 +31,33 @@ public final class ZeminFabrikasi {
 
     public static void kaydet(Zemin zemin) {
         ZEMIN_KAYITLARI.put(zemin.semboluAl(), zemin);
+    }
+
+    /**
+     * Yeni bir .java sınıfı açmadan tek satırda kolayca zemin türü ekler.
+     * Örnek: kolayEkle('B', "Bataklık", 3, 1, true);
+     */
+    public static void kolayEkle(
+            char sembol,
+            String ad,
+            int normalMaliyet,
+            int ucabilenMaliyet,
+            boolean inisiEngeller) {
+        kaydet(new Zemin() {
+            @Override public char semboluAl() { return sembol; }
+            @Override public String adiniAl() { return ad; }
+            @Override public boolean inisiEngellerMi() { return inisiEngeller; }
+
+            @Override
+            public boolean girisiCozumle(Robot robot, SimulasyonBaglami baglam, int hedefX, int hedefY, int yatayYon, int dikeyYon) {
+                Integer ozelMaliyet = robot.govdeyiAl().ozelZeminMaliyetiAl(sembol);
+                if (ozelMaliyet != null) {
+                    return ozelMaliyet >= 0 && standartGecisDene(robot, hedefX, hedefY, ozelMaliyet);
+                }
+                int maliyet = robot.govdeyiAl().ucabilirMi() ? ucabilenMaliyet : normalMaliyet;
+                return standartGecisDene(robot, hedefX, hedefY, maliyet);
+            }
+        });
     }
 
     public static Zemin semboldenAl(char sembol) {

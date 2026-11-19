@@ -5,17 +5,17 @@ ROBOT 1 KIZAKLI
 ROBOT 2 PALETLI
 ROBOT 3 HAVALI
 ROBOT 4 SICRAYAN
-ROBOT 5 YUZEN
+ROBOT 5 AMFIBI
 ROBOT 6 KIZAKLI
 HARITA
-1.III.TT..LL..IIIH
+1.III.TT..CC..IIIH
 ..X....K.....X...H
-2.TT..L..IIII....H
+2.TT..C..IIII....H
 ....K......X..T..H
-3.LL..T..~~~~....H
+3.CC..T..~~~~....H
 ..K....X....K....H
 4.K..K..X..II..T.H
-....~~....L......H
+....~~....C......H
 5.~~~~.III..TT...H
 ..X.....K.....X..H
-6.IIII..LL..KK...H
+6.IIII..CC..KK...H

@@ -1,7 +1,8 @@
 package com.gezegen.constants;
 
 /**
- * Simülasyon boyunca kullanılan tüm enerji maliyetlerini ve sınır sabitlerini tek merkezde tutar.
+ * Simülasyon boyunca kullanılan tüm enerji maliyetlerini ve sınır sabitlerini
+ * tek merkezde tutar.
  */
 public final class SimulasyonSabitleri {
 
@@ -29,9 +30,9 @@ public final class SimulasyonSabitleri {
     public static final int MALIYET_BUZ_UCABILEN = 1;
     public static final int MALIYET_BUZ_KAYABILEN = 1;
 
-    // Özel zemin: Lav akıntısı maliyetleri
-    public static final int MALIYET_LAV_VARSAYILAN = 3;
-    public static final int MALIYET_LAV_UCABILEN = 1;
+    // Özel zemin: Çamur deryası maliyetleri
+    public static final int MALIYET_CAMUR_VARSAYILAN = 3;
+    public static final int MALIYET_CAMUR_AVANTAJLI = 1;
 
     // Girdi doğrulama sınırları
     public static final int EN_AZ_ROBOT_NO = 1;
