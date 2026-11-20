@@ -22,6 +22,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Gezegen Postacıları simülasyonunun ana penceresi.
@@ -60,7 +61,11 @@ public class SimulasyonPenceresi extends JFrame {
         if (adimKayitlari.isEmpty() || adimKayitlari.get(0).robotDurumlariniAl().isEmpty()) {
             return 1;
         }
-        return Math.max(1, adimKayitlari.get(0).robotDurumlariniAl().get(0).enerjiyiAl());
+        int enYuksekEnerji = 1;
+        for (SimulasyonAdimKaydi.RobotAnlikDurumu durum : adimKayitlari.get(0).robotDurumlariniAl()) {
+            enYuksekEnerji = Math.max(enYuksekEnerji, durum.enerjiyiAl());
+        }
+        return enYuksekEnerji;
     }
 
     private void arayuzuHazirla() {
@@ -616,7 +621,7 @@ public class SimulasyonPenceresi extends JFrame {
     }
 
     private void yeniKomutEkle() {
-        String girilenMetin = yeniKomutAlani.getText().trim().toUpperCase();
+        String girilenMetin = yeniKomutAlani.getText().trim().toUpperCase(Locale.ROOT);
         if (girilenMetin.isEmpty()) {
             return;
         }

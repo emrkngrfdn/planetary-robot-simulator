@@ -44,4 +44,42 @@ public abstract class Zemin {
         robot.konumaGit(hedefX, hedefY);
         return true;
     }
+
+    /**
+     * Kaygan zeminde ardışık kaygan hücreler boyunca kaymayı çözümler.
+     */
+    protected boolean kayganGecisDene(
+            Robot robot,
+            SimulasyonBaglami baglam,
+            int hedefX,
+            int hedefY,
+            int yatayYon,
+            int dikeyYon,
+            int maliyet) {
+        if (!robot.enerjiYeterliMi(maliyet)) {
+            robot.enerjisizOlarakIsaretle();
+            return false;
+        }
+        robot.enerjiHarca(maliyet);
+
+        int gecerliX = hedefX;
+        int gecerliY = hedefY;
+        while (true) {
+            int sonrakiX = gecerliX + yatayYon;
+            int sonrakiY = gecerliY + dikeyYon;
+            if (!baglam.sinirlarIcindeMi(sonrakiX, sonrakiY)
+                    || baglam.hucreDoluMu(sonrakiX, sonrakiY)
+                    || !baglam.zeminiAl(sonrakiX, sonrakiY).kayganZeminMi()) {
+                break;
+            }
+            gecerliX = sonrakiX;
+            gecerliY = sonrakiY;
+        }
+        robot.konumaGit(gecerliX, gecerliY);
+        if (baglam.zeminiAl(gecerliX, gecerliY).teslimNoktasiMi()) {
+            robot.teslimEdildiOlarakIsaretle();
+            return false;
+        }
+        return true;
+    }
 }

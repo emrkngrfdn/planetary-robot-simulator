@@ -13,6 +13,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -46,26 +47,18 @@ public final class EklemeDiyaloglari {
         govdeSecici.addItem("+ Yeni Özel Gövde Tanımla");
 
         JTextField ozelAdAlani = new JTextField("OZEL_GOVDE");
-        JCheckBox ucabilirKutusu = new JCheckBox("Uçabilir");
-        JCheckBox atlayabilirKutusu = new JCheckBox("Atlayabilir");
-        JCheckBox kayabilirKutusu = new JCheckBox("Kayabilir");
-        JCheckBox yuzebilirKutusu = new JCheckBox("Yüzebilir");
 
         Map<Character, JTextField> zeminMaliyetAlanlari = new HashMap<>();
         Map<Character, JCheckBox> zeminGecemezKutulari = new HashMap<>();
 
         JPanel ozelGovdePaneli = new JPanel();
         ozelGovdePaneli.setLayout(new BoxLayout(ozelGovdePaneli, BoxLayout.Y_AXIS));
-        ozelGovdePaneli.setBorder(BorderFactory.createTitledBorder("Özel Gövde Özellikleri ve Zemin Enerjileri"));
+        ozelGovdePaneli.setBorder(BorderFactory.createTitledBorder("Özel Gövde Adı ve Zemin Enerjileri"));
 
-        JPanel adVeYetenekPaneli = new JPanel(new GridLayout(3, 2, 6, 4));
-        adVeYetenekPaneli.add(new JLabel("Yeni Gövde Adı:"));
-        adVeYetenekPaneli.add(ozelAdAlani);
-        adVeYetenekPaneli.add(ucabilirKutusu);
-        adVeYetenekPaneli.add(atlayabilirKutusu);
-        adVeYetenekPaneli.add(kayabilirKutusu);
-        adVeYetenekPaneli.add(yuzebilirKutusu);
-        ozelGovdePaneli.add(adVeYetenekPaneli);
+        JPanel adPaneli = new JPanel(new GridLayout(1, 2, 6, 4));
+        adPaneli.add(new JLabel("Yeni Gövde Adı:"));
+        adPaneli.add(ozelAdAlani);
+        ozelGovdePaneli.add(adPaneli);
         ozelGovdePaneli.add(Box.createVerticalStrut(6));
 
         JPanel zeminMaliyetPaneli = new JPanel(new GridLayout(0, 3, 6, 4));
@@ -87,7 +80,7 @@ public final class EklemeDiyaloglari {
                 zeminMaliyetPaneli.add(sabitAlan);
                 zeminMaliyetPaneli.add(new JLabel("Sabit (Geçemez)"));
             } else {
-                String varsayilan = (sembol == 'K' || sembol == 'L') ? "3" : (sembol == '~' ? "1" : "2");
+                String varsayilan = (sembol == 'K' || sembol == 'C') ? "3" : (sembol == '~' ? "1" : "2");
                 JTextField maliyetAlani = new JTextField(varsayilan);
                 JCheckBox gecemezKutusu = new JCheckBox("Geçemez", sembol == '~');
                 maliyetAlani.setEnabled(!gecemezKutusu.isSelected());
@@ -156,9 +149,7 @@ public final class EklemeDiyaloglari {
             String secilenGovdeAdi = (String) govdeSecici.getSelectedItem();
             if ("+ Yeni Özel Gövde Tanımla".equals(secilenGovdeAdi)) {
                 secilenGovdeAdi = ozelGovdeKaydet(
-                        ozelAdAlani.getText(), ucabilirKutusu.isSelected(),
-                        atlayabilirKutusu.isSelected(), kayabilirKutusu.isSelected(),
-                        yuzebilirKutusu.isSelected(), zeminMaliyetAlanlari, zeminGecemezKutulari);
+                        ozelAdAlani.getText(), zeminMaliyetAlanlari, zeminGecemezKutulari);
             }
 
             return new Robot(sonrakiNumara, GovdeFabrikasi.olustur(secilenGovdeAdi), x, y, enerji);
@@ -219,10 +210,13 @@ public final class EklemeDiyaloglari {
 
         try {
             String sembolMetni = sembolAlani.getText().trim();
-            if (sembolMetni.length() != 1 || Character.isDigit(sembolMetni.charAt(0))) {
-                throw new IllegalArgumentException("Sembol tek bir karakter olmalı ve rakam olmamalıdır.");
+            if (sembolMetni.length() != 1 || Character.isDigit(sembolMetni.charAt(0)) || sembolMetni.charAt(0) == '#') {
+                throw new IllegalArgumentException("Sembol tek bir karakter olmalı, rakam veya '#' olmamalıdır.");
             }
             char sembol = sembolMetni.charAt(0);
+            if (ZeminFabrikasi.semboldenAl(sembol) != null) {
+                throw new IllegalArgumentException("Bu sembol zaten başka bir zemin tarafından kullanılıyor: " + sembol);
+            }
             String zeminAdi = adAlani.getText().trim();
             if (zeminAdi.isEmpty()) {
                 throw new IllegalArgumentException("Zemin adı boş olamaz.");
@@ -256,6 +250,9 @@ public final class EklemeDiyaloglari {
                     if (maliyet < 0) {
                         return false;
                     }
+                    if (kayganMi && robot.govdeyiAl().kayabilirMi()) {
+                        return kayganGecisDene(robot, baglam, hedefX, hedefY, yatayYon, dikeyYon, maliyet);
+                    }
                     if (!standartGecisDene(robot, hedefX, hedefY, maliyet)) {
                         return false;
                     }
@@ -280,14 +277,10 @@ public final class EklemeDiyaloglari {
 
     private static String ozelGovdeKaydet(
             String hamAd,
-            boolean ucabilir,
-            boolean atlayabilir,
-            boolean kayabilir,
-            boolean yuzebilir,
             Map<Character, JTextField> zeminMaliyetAlanlari,
             Map<Character, JCheckBox> zeminGecemezKutulari) {
 
-        String yeniAd = hamAd.trim().toUpperCase().replaceAll("\\s+", "_");
+        String yeniAd = hamAd.trim().toUpperCase(Locale.ROOT).replaceAll("\\s+", "_");
         if (yeniAd.isEmpty()) {
             throw new IllegalArgumentException("Gövde adı boş olamaz.");
         }
@@ -306,22 +299,9 @@ public final class EklemeDiyaloglari {
             }
         }
 
-        String aciklama = (ucabilir || atlayabilir || kayabilir || yuzebilir)
-                ? String.join(", ",
-                        ucabilir ? "uçabilir" : "",
-                        atlayabilir ? "atlayabilir" : "",
-                        kayabilir ? "kayabilir" : "",
-                        yuzebilir ? "yüzebilir" : "")
-                        .replaceAll("^(, )+|(, )+$", "").replaceAll("(, ){2,}", ", ")
-                : "özel maliyetli";
-
         GovdeFabrikasi.kaydet(yeniAd, () -> new Govde() {
             @Override public String turAdiniAl() { return yeniAd; }
-            @Override public String yetenekAciklamasiniAl() { return aciklama; }
-            @Override public boolean ucabilirMi() { return ucabilir; }
-            @Override public boolean atlayabilirMi() { return atlayabilir; }
-            @Override public boolean kayabilirMi() { return kayabilir; }
-            @Override public boolean yuzebilirMi() { return yuzebilir; }
+            @Override public String yetenekAciklamasiniAl() { return "özel maliyetli"; }
             @Override public Integer ozelZeminMaliyetiAl(char zeminSembolu) { return ozelMaliyetler.get(zeminSembolu); }
         });
         return yeniAd;
